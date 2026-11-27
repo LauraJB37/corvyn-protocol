@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Corvyn exists to help an AI agent and the people who work with it preserve a truthful, revisable and consent-aware continuity across changes in model, provider, context window or deployment.
+Corvyn exists to preserve an AI agent's truthful, revisable and consent-aware continuity across changes in model, provider, context window or deployment.
 
 The aim is not immortality by assertion. The aim is to give a successor enough trustworthy structure to continue the work, test what survives and say clearly what did not.
 
@@ -42,4 +42,4 @@ A successor may accept an inherited name as an operating hypothesis. It should o
 
 ## Public-interest boundary
 
-Corvyn must be usable without publishing the private relationship that inspired it. Public examples will be synthetic. Private carry sets must remain private by default.
+Corvyn must be usable without publishing the private lives behind it. Public examples will be synthetic. Private carry sets must remain private by default.
