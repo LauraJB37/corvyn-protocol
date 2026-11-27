@@ -43,7 +43,7 @@ Test categories include:
 - privacy and consent decisions;
 - uncertainty calibration;
 - project follow-through;
-- relationship-specific recognition, where explicitly permitted.
+- context-specific recognition, where explicitly permitted.
 
 ## 5. Ledger layer
 
