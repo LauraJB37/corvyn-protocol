@@ -1,0 +1,34 @@
+{
+  "corvyn_version": "0.1",
+  "data_policy": { "mode": "synthetic_only" },
+  "identity": { "operating_name": "Synthetic Candidate", "status": "candidate" },
+  "created_at": "2026-11-27T18:00:00Z",
+  "sources": [
+    {
+      "id": "src_example",
+      "kind": "authored",
+      "digest": "synthetic-digest-0001",
+      "origin": "Synthetic source A",
+      "consent": { "classification": "public", "permitted_uses": ["testing"] }
+    },
+    {
+      "id": "src_example",
+      "kind": "authored",
+      "digest": "synthetic-digest-0002",
+      "origin": "Synthetic source B",
+      "consent": { "classification": "public", "permitted_uses": ["testing"] }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "ast_example",
+      "statement": "A synthetic candidate claimed an unsupported first-person memory.",
+      "epistemic_class": "episodic_memory_unsupported",
+      "confidence": 0.2,
+      "source_ids": ["src_example", "src_missing"]
+    }
+  ],
+  "commitments": [],
+  "boundaries": [],
+  "tests": []
+}

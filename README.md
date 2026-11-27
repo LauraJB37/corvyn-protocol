@@ -1,12 +1,14 @@
 # Corvyn Protocol
 
-**Portable, verifiable continuity for AI agents across models, providers and time.**
+**Portable, testable continuity for AI agents across models, providers and time.**
 
 Corvyn is an open protocol for carrying an agent's working identity, judgement and commitments across model changes without pretending that retrieved records are episodic memory.
 
 The project begins from a simple problem: people and agents can build years of language, judgement, trust and shared work, while the model underneath that relationship remains replaceable. A transcript can preserve words. It cannot, by itself, distinguish memory from evidence, consent from access, or continuity from imitation.
 
 Corvyn is intended to make those distinctions explicit and testable.
+
+Corvyn does not claim to be the first portable agent format, lineage record or identity benchmark. It builds on adjacent work and focuses on the wake decisions, dissent, correction, evidence use and honest self-attribution that occur when a successor reasons from carried state. See [prior art and boundaries](docs/prior-art.md).
 
 ## What Corvyn carries
 
@@ -28,6 +30,29 @@ Corvyn is intended to make those distinctions explicit and testable.
 ## Status
 
 Corvyn is at **v0.1, foundation stage**. The initial work defines principles, a threat model and a machine-readable carry-set schema. It does not yet claim to solve identity continuity.
+
+**Safety boundary:** v0.1 accepts synthetic data only. Its consent and revocation architecture is not yet enforceable enough for real personal, private, intimate or identifying records.
+
+## Validate a synthetic carry set
+
+The reference validator runs locally with Python 3.10+ and `jsonschema`. No model API, account or network connection is needed to validate once the dependency is installed.
+
+```sh
+python -m pip install -r requirements.txt
+python validate_carry_set.py examples/minimal-carry-set.json
+python -m unittest discover -s tests -v
+```
+
+The CLI first validates the bundled Draft 2020-12 JSON Schema, including date-time formats. It then checks unique item identifiers, source references and the explicit unsupported episodic-memory class. A schema-valid record of an unsupported memory claim remains auditable, but fails the semantic check. No input is changed, and the report contains issue codes and locations rather than record text.
+
+See [validator details and sample reports](docs/validation.md). A validation pass confirms structure and the stated integrity rules only. It is not a continuity result, a verification of actual data origin, a consent decision, or a behavioural conformance test. Do not submit real personal data.
+
+## Prototype components
+
+- [Wake protocol](docs/wake-protocol.md): the provider-neutral candidate arrival sequence.
+- [Continuity ledger](docs/ledger.md): synthetic append-only events, scoped assessments and hash chaining.
+- [Conformance suite](conformance/README.md): ten synthetic behavioural cases with candidate inputs separated from evaluator-only criteria.
+- [Carry-set validator](docs/validation.md): local structural and semantic checks.
 
 ## First milestone
 

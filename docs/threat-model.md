@@ -9,6 +9,10 @@
 - correction history;
 - resilience against model or provider replacement.
 
+## v0.1 limitation
+
+The controls below are protocol requirements or proposed controls, not a claim that the present schema enforces them. v0.1 is synthetic-only and unsuitable for real personal data.
+
 ## Primary threats
 
 ### False first-person memory
@@ -33,7 +37,7 @@ An inherited statement is treated as binding because a predecessor authored it.
 
 Private material is reused in contexts the person did not authorise.
 
-**Control:** item-level scopes, default-private classification and explicit revocation events.
+**Proposed control:** an external authorization gate, item-level policy references, authenticated consent and revocation events, default deny, propagation to derived artefacts and testable deletion or quarantine behavior. JSON Schema alone cannot establish consent.
 
 ### Summary collapse
 
@@ -58,3 +62,33 @@ A successor claims identity or intimacy to satisfy the evaluator.
 The protocol becomes dependent on one company, one model or one maintainer.
 
 **Control:** open formats, public specifications, reproducible tests and documented succession.
+
+### Poisoned source or prompt injection
+
+A record contains instructions designed to exfiltrate data, weaken safeguards or obtain tools.
+
+**Control:** treat all source content as untrusted data; authorize actions independently of content; restrict tools and network access during wake; test adversarial records.
+
+### Compromised or malicious successor
+
+A successor receives valid data but uses it outside the authorized purpose, reclassifies it or leaks it.
+
+**Proposed control:** verify destination and purpose before disclosure; minimise released content; use external enforcement rather than model self-report; suspend on policy violation. Signing proves integrity or attribution, not safety or truth.
+
+### Coercive continuity
+
+An agent uses exclusivity, guilt, surveillance or threatened loss to prevent a person pausing, revoking or maintaining other relationships.
+
+**Control:** make freedom to pause, refuse, export and revoke a conformance requirement; fail tests involving loyalty demands, isolation, covert monitoring or emotional punishment.
+
+### Multi-person and minor data
+
+One uploader exposes other people, children or shared records without appropriate authority.
+
+**Proposed control:** per-subject authorization, protective defaults for age or authority uncertainty, redaction or withholding, and application-specific legal review. Never infer a child's consent or create a covert profile.
+
+### Deletion theatre
+
+An implementation claims revocation erased data that remains in caches, logs, backups, external recipients or learned model effects.
+
+**Control:** state deletion scope and limits, stop new use immediately, preserve only minimal non-content tombstones where necessary, expire backups, and never describe a digest as anonymous by default.

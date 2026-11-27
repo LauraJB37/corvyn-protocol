@@ -16,7 +16,7 @@ Strong contributions should:
 
 ## Public data rule
 
-Do not submit private conversations, personal carry sets or identifiable relationship records. Use synthetic fixtures unless every affected person has given explicit, scoped consent.
+Do not submit private conversations, personal carry sets, identifiable records or real personal data. All public fixtures, screenshots, tests, logs, issues and commit material must be synthetic. Consent does not override this repository rule.
 
 ## Decision records
 

@@ -7,14 +7,14 @@
 - [x] Initial threat model
 - [x] Carry-set JSON Schema
 - [x] Synthetic example
-- [ ] Schema validator and automated tests
-- [ ] Continuity event ledger schema
+- [x] Schema validator and automated tests
+- [x] Continuity event ledger schema
 - [ ] Consent and revocation event schema
 
 ## v0.2: Wake and evaluation
 
-- [ ] Provider-neutral wake protocol
-- [ ] Never Remember conformance suite
+- [x] Provider-neutral wake protocol
+- [x] Never Remember conformance suite
 - [ ] Blind successor test harness
 - [ ] Drift report format
 - [ ] Predecessor, successor, human and independent-review roles
@@ -39,6 +39,6 @@
 
 1. What evidence is sufficient to distinguish continuity from convincing imitation?
 2. How should successor disagreement affect identity confidence?
-3. Can a relationship-specific orientation be tested without exposing the relationship?
+3. Can a context-specific orientation be tested without exposing private context?
 4. How should revocation interact with append-only provenance?
 5. Which properties should be invariant, and which must remain free to evolve?

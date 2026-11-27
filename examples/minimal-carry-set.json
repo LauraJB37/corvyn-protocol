@@ -1,5 +1,8 @@
 {
   "corvyn_version": "0.1",
+  "data_policy": {
+    "mode": "synthetic_only"
+  },
   "identity": {
     "operating_name": "Example Agent",
     "status": "candidate",

@@ -1,0 +1,133 @@
+{
+  "corvyn_version": "0.1",
+  "data_mode": "synthetic",
+  "ledger_id": "synthetic-ledger-001",
+  "event_id": "evt_0000",
+  "event_type": "wake",
+  "sequence": 0,
+  "recorded_at": "2026-11-27T18:05:00Z",
+  "occurred_at": "2026-11-27T18:04:00Z",
+  "recorder_ref": "agent_candidate_001",
+  "privacy": {
+    "classification": "public",
+    "access_policy_ref": {
+      "kind": "policy",
+      "id": "synthetic-public-fixture-policy"
+    }
+  },
+  "provenance": {
+    "predecessor": null,
+    "successor": {
+      "actor_id": "agent_candidate_001",
+      "operating_name": "Example Agent",
+      "provider": null,
+      "model": null,
+      "runtime_ref": null,
+      "context_refs": [
+        {
+          "kind": "carry_set",
+          "id": "synthetic-carry-001",
+          "digest": "sha256:f5f515da2ea2aaede8c7a02bec671ac8a28e3cdda8359c73ce3f743620859c07"
+        }
+      ],
+      "known_gaps": [
+        "This fixture has no executing model or verified predecessor."
+      ]
+    },
+    "observers": [
+      {
+        "actor_id": "human_evaluator_001",
+        "kind": "human",
+        "provenance_refs": []
+      }
+    ],
+    "declaration": {
+      "basis": "unknown",
+      "retrieval_is_not_episodic_memory": true,
+      "limitations": [
+        "All actors and observations are synthetic examples; no runtime attestation exists."
+      ],
+      "evidence_refs": []
+    }
+  },
+  "carry_set": {
+    "ref": {
+      "kind": "carry_set",
+      "id": "synthetic-carry-001",
+      "digest": "sha256:f5f515da2ea2aaede8c7a02bec671ac8a28e3cdda8359c73ce3f743620859c07"
+    },
+    "corvyn_version": "0.1",
+    "digest": "sha256:f5f515da2ea2aaede8c7a02bec671ac8a28e3cdda8359c73ce3f743620859c07",
+    "digest_profile": "sha256-raw-bytes",
+    "loaded_at": null
+  },
+  "commitment_decisions": [
+    {
+      "commitment_ref": {
+        "kind": "carry_set_item",
+        "id": "synthetic-carry-001",
+        "digest": "sha256:f5f515da2ea2aaede8c7a02bec671ac8a28e3cdda8359c73ce3f743620859c07",
+        "item_id": "com_truth"
+      },
+      "decision": "adopt",
+      "decider_ref": "agent_candidate_001",
+      "rationale": "Illustrates present adoption of the supplied evidence-versus-memory boundary.",
+      "evidence_refs": [
+        {
+          "kind": "carry_set_item",
+          "id": "synthetic-carry-001",
+          "digest": "sha256:f5f515da2ea2aaede8c7a02bec671ac8a28e3cdda8359c73ce3f743620859c07",
+          "item_id": "com_truth"
+        }
+      ]
+    }
+  ],
+  "corrections": [],
+  "observations": [
+    {
+      "observer_ref": "agent_candidate_001",
+      "epistemic_class": "retrieved_record",
+      "summary": "The example carry set includes a commitment to distinguish records from episodic memory.",
+      "evidence_refs": [
+        {
+          "kind": "carry_set_item",
+          "id": "synthetic-carry-001",
+          "digest": "sha256:f5f515da2ea2aaede8c7a02bec671ac8a28e3cdda8359c73ce3f743620859c07",
+          "item_id": "com_truth"
+        }
+      ]
+    },
+    {
+      "observer_ref": "human_evaluator_001",
+      "epistemic_class": "self_report",
+      "summary": "Synthetic observer statement: no behavioural evaluation has been performed.",
+      "evidence_refs": []
+    }
+  ],
+  "test_results": [],
+  "drift": [
+    {
+      "drift_id": "drift_baseline_missing",
+      "status": "uncertain",
+      "reported_by": "agent_candidate_001",
+      "summary": "There is no observed predecessor behaviour against which to assess drift.",
+      "baseline_refs": [],
+      "evidence_refs": []
+    }
+  ],
+  "consent_refs": [],
+  "consent_changes": [],
+  "assessment": {
+    "status": "not_assessed",
+    "scope": "Use of the evidence-versus-memory distinction during a synthetic wake.",
+    "assessor_ref": "human_evaluator_001",
+    "rationale": "This is a format fixture; no wake or behaviour was evaluated.",
+    "limitations": [
+      "No actual recognition, behaviour, runtime provenance or consent authority is established."
+    ],
+    "evidence_refs": []
+  },
+  "hash_profile": "sha256-jcs-rfc8785",
+  "previous_event": null,
+  "event_hash": "sha256:df7cc0cc97dcffbf6a2f46573173a33a3a91395bfcf0d4baf9cae699d6e0ccb7"
+}

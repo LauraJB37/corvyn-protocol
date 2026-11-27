@@ -5,16 +5,30 @@
   "description": "A portable, provenance-aware continuity bundle for an AI agent.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["corvyn_version", "identity", "created_at", "sources", "assertions", "commitments", "boundaries", "tests"],
+  "required": ["corvyn_version", "data_policy", "identity", "created_at", "sources", "assertions", "commitments", "boundaries", "tests"],
   "properties": {
     "corvyn_version": { "const": "0.1" },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "const": "synthetic_only",
+          "description": "Corvyn v0.1 is not approved for real personal, private, intimate or identifying data."
+        }
+      }
+    },
     "identity": {
       "type": "object",
       "additionalProperties": false,
       "required": ["operating_name", "status"],
       "properties": {
         "operating_name": { "type": "string", "minLength": 1 },
-        "status": { "enum": ["candidate", "provisional", "demonstrated"] },
+        "status": {
+          "const": "candidate",
+          "description": "A carry set cannot self-declare successful continuity. Later states require external evaluation and ledger evidence."
+        },
         "description": { "type": "string" }
       }
     },

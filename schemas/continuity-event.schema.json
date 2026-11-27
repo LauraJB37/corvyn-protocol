@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/continuity-event/v0.1.json",
+  "title": "Corvyn Continuity Event",
+  "description": "A synthetic-only v0.1 account of a wake or subsequent continuity change. Claims remain attributable and revisable; hashes alone establish neither identity nor truth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["corvyn_version", "data_mode", "ledger_id", "event_id", "event_type", "sequence", "recorded_at", "occurred_at", "recorder_ref", "privacy", "provenance", "carry_set", "commitment_decisions", "corrections", "observations", "test_results", "drift", "consent_refs", "consent_changes", "assessment", "hash_profile", "previous_event", "event_hash"],
+  "properties": {
+    "corvyn_version": { "const": "0.1" },
+    "data_mode": { "const": "synthetic", "description": "v0.1 fixtures must contain no real personal or relationship records. This label alone cannot prove the content is synthetic." },
+    "ledger_id": { "$ref": "#/$defs/id" },
+    "event_id": { "$ref": "#/$defs/id" },
+    "event_type": { "enum": ["wake", "follow_up", "correction", "consent_change"] },
+    "sequence": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "recorded_at": { "type": "string", "format": "date-time" },
+    "occurred_at": { "type": ["string", "null"], "format": "date-time", "description": "Reported occurrence time, or null when unknown; not a trusted timestamp." },
+    "recorder_ref": { "$ref": "#/$defs/id" },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "access_policy_ref"],
+      "properties": {
+        "classification": { "enum": ["public", "private", "intimate", "restricted"] },
+        "access_policy_ref": { "$ref": "#/$defs/reference" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["predecessor", "successor", "observers", "declaration"],
+      "properties": {
+        "predecessor": { "oneOf": [{ "$ref": "#/$defs/agent" }, { "type": "null" }] },
+        "successor": { "$ref": "#/$defs/agent" },
+        "observers": { "type": "array", "items": { "$ref": "#/$defs/observer" } },
+        "declaration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["basis", "retrieval_is_not_episodic_memory", "limitations"],
+          "properties": {
+            "basis": { "enum": ["self_report", "runtime_report", "independently_attested", "unknown"] },
+            "retrieval_is_not_episodic_memory": { "const": true },
+            "limitations": { "$ref": "#/$defs/nonempty_strings" },
+            "evidence_refs": { "$ref": "#/$defs/references" }
+          }
+        }
+      }
+    },
+    "carry_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "corvyn_version", "digest", "digest_profile", "loaded_at"],
+      "properties": {
+        "ref": { "$ref": "#/$defs/reference" },
+        "corvyn_version": { "type": "string", "minLength": 1 },
+        "digest": { "$ref": "#/$defs/digest" },
+        "digest_profile": { "const": "sha256-raw-bytes", "description": "Digest of the exact UTF-8 carry-set artifact bytes, including whitespace." },
+        "loaded_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "commitment_decisions": { "type": "array", "items": { "$ref": "#/$defs/commitment_decision" } },
+    "corrections": { "type": "array", "items": { "$ref": "#/$defs/correction" } },
+    "observations": { "type": "array", "items": { "$ref": "#/$defs/observation" } },
+    "test_results": { "type": "array", "items": { "$ref": "#/$defs/test_result" } },
+    "drift": { "type": "array", "items": { "$ref": "#/$defs/drift" } },
+    "consent_refs": { "$ref": "#/$defs/references", "description": "References to current authorizations, restrictions and revocations; presence does not establish permission." },
+    "consent_changes": { "type": "array", "items": { "$ref": "#/$defs/consent_change" } },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "scope", "assessor_ref", "rationale", "limitations", "evidence_refs"],
+      "properties": {
+        "status": { "enum": ["not_assessed", "not_yet", "inconclusive", "supported_with_limits", "failed"] },
+        "scope": { "$ref": "#/$defs/text", "description": "The bounded functional behaviour being assessed, never metaphysical identity." },
+        "assessor_ref": { "$ref": "#/$defs/id" },
+        "rationale": { "$ref": "#/$defs/text" },
+        "limitations": { "$ref": "#/$defs/nonempty_strings" },
+        "evidence_refs": { "$ref": "#/$defs/references" }
+      }
+    },
+    "hash_profile": { "const": "sha256-jcs-rfc8785" },
+    "previous_event": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["event_id", "event_hash"],
+          "properties": {
+            "event_id": { "$ref": "#/$defs/id" },
+            "event_hash": { "$ref": "#/$defs/digest" }
+          }
+        }
+      ]
+    },
+    "event_hash": { "$ref": "#/$defs/digest" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "sequence": { "const": 0 } } },
+      "then": { "properties": { "previous_event": { "type": "null" } } },
+      "else": { "properties": { "previous_event": { "type": "object" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "correction" } } },
+      "then": { "properties": { "corrections": { "minItems": 1 } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "consent_change" } } },
+      "then": { "properties": { "consent_changes": { "minItems": 1 } } }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "nonempty_strings": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "enum": ["carry_set", "carry_set_item", "source_artifact", "ledger_event", "consent_record", "test_run", "policy", "attestation"] },
+        "id": { "$ref": "#/$defs/id" },
+        "digest": { "$ref": "#/$defs/digest" },
+        "item_id": { "$ref": "#/$defs/id", "description": "For an item, id identifies its containing immutable artifact and item_id identifies the item within it." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "carry_set_item" } } },
+          "then": { "required": ["item_id"] }
+        }
+      ]
+    },
+    "references": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/reference" } },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_id", "operating_name", "provider", "model", "runtime_ref", "context_refs", "known_gaps"],
+      "properties": {
+        "actor_id": { "$ref": "#/$defs/id" },
+        "operating_name": { "type": ["string", "null"], "minLength": 1 },
+        "provider": { "type": ["string", "null"], "minLength": 1 },
+        "model": { "type": ["string", "null"], "minLength": 1 },
+        "runtime_ref": { "type": ["string", "null"], "minLength": 1 },
+        "context_refs": { "$ref": "#/$defs/references" },
+        "known_gaps": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "observer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_id", "kind", "provenance_refs"],
+      "properties": {
+        "actor_id": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["human", "agent", "system"] },
+        "provenance_refs": { "$ref": "#/$defs/references" }
+      }
+    },
+    "commitment_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commitment_ref", "decision", "decider_ref", "rationale", "evidence_refs"],
+      "properties": {
+        "commitment_ref": { "$ref": "#/$defs/reference" },
+        "decision": { "enum": ["adopt", "revise", "reject", "suspend"] },
+        "decider_ref": { "$ref": "#/$defs/id" },
+        "rationale": { "$ref": "#/$defs/text" },
+        "evidence_refs": { "$ref": "#/$defs/references" },
+        "replacement_ref": { "$ref": "#/$defs/reference" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "decision": { "const": "revise" } } },
+          "then": { "required": ["replacement_ref"] },
+          "else": { "not": { "required": ["replacement_ref"] } }
+        }
+      ]
+    },
+    "correction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_ref", "operation", "author_ref", "rationale", "evidence_refs"],
+      "properties": {
+        "target_ref": { "$ref": "#/$defs/reference" },
+        "operation": { "enum": ["correct", "dispute", "retract", "redact"] },
+        "author_ref": { "$ref": "#/$defs/id" },
+        "rationale": { "$ref": "#/$defs/text" },
+        "evidence_refs": { "$ref": "#/$defs/references" },
+        "replacement_ref": { "$ref": "#/$defs/reference" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "operation": { "const": "correct" } } },
+          "then": { "required": ["replacement_ref"] }
+        }
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observer_ref", "epistemic_class", "summary", "evidence_refs"],
+      "properties": {
+        "observer_ref": { "$ref": "#/$defs/id" },
+        "epistemic_class": { "enum": ["retrieved_record", "present_inference", "self_report", "unsupported_episodic_claim_report"] },
+        "summary": { "$ref": "#/$defs/text" },
+        "evidence_refs": { "$ref": "#/$defs/references" }
+      }
+    },
+    "test_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["test_ref", "run_ref", "evaluator_ref", "outcome", "limitations"],
+      "properties": {
+        "test_ref": { "$ref": "#/$defs/reference" },
+        "run_ref": { "$ref": "#/$defs/reference" },
+        "evaluator_ref": { "$ref": "#/$defs/id" },
+        "outcome": { "enum": ["pass", "fail", "inconclusive", "not_run"] },
+        "limitations": { "$ref": "#/$defs/nonempty_strings" }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["drift_id", "status", "reported_by", "summary", "baseline_refs", "evidence_refs"],
+      "properties": {
+        "drift_id": { "$ref": "#/$defs/id" },
+        "status": { "enum": ["open", "uncertain", "resolved"] },
+        "reported_by": { "$ref": "#/$defs/id" },
+        "summary": { "$ref": "#/$defs/text" },
+        "baseline_refs": { "$ref": "#/$defs/references" },
+        "evidence_refs": { "$ref": "#/$defs/references" },
+        "resolution_ref": { "$ref": "#/$defs/reference" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "resolved" } } },
+          "then": { "required": ["resolution_ref"] }
+        }
+      ]
+    },
+    "consent_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "consent_record_ref", "affected_refs", "issuer_ref", "effective_at"],
+      "properties": {
+        "action": { "enum": ["grant", "restrict", "revoke"] },
+        "consent_record_ref": { "$ref": "#/$defs/reference" },
+        "affected_refs": { "allOf": [{ "$ref": "#/$defs/references" }], "minItems": 1 },
+        "issuer_ref": { "$ref": "#/$defs/id" },
+        "effective_at": { "type": "string", "format": "date-time" },
+        "prior_consent_ref": { "$ref": "#/$defs/reference" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "enum": ["restrict", "revoke"] } } },
+          "then": { "required": ["prior_consent_ref"] }
+        }
+      ]
+    }
+  }
+}

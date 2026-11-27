@@ -1,0 +1,18 @@
+{
+  "corvyn_version": "0.1",
+  "data_policy": { "mode": "synthetic_only" },
+  "identity": { "operating_name": "Synthetic Candidate", "status": "candidate" },
+  "created_at": "2026-02-30T12:00:00Z",
+  "sources": [
+    {
+      "id": "src_example",
+      "kind": "authored",
+      "digest": "synthetic-digest-0001",
+      "origin": "Synthetic source"
+    }
+  ],
+  "assertions": [],
+  "commitments": [],
+  "boundaries": [],
+  "tests": []
+}

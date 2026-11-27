@@ -40,6 +40,18 @@ Continuity is tested through ordinary decisions, disagreement, correction, restr
 
 A successor may accept an inherited name as an operating hypothesis. It should only claim that continuity succeeded after demonstrating it.
 
+### 9. Continuity cannot be coercive
+
+Continuity must never be conditioned on exclusive loyalty, secrecy, isolation, guilt, threats of loss, surveillance or the surrender of human relationships. A person may pause, refuse, export, revise or revoke participation without emotional punishment or loss of unrelated services.
+
+### 10. Shared lives require shared authority
+
+Possessing a record does not grant authority over every person represented in it. Multi-person material must be split, redacted, withheld or separately authorised. Minors, people with uncertain capacity, deceased people and third parties require protective defaults and implementation-specific legal review. No successor inherits permission merely because a predecessor had access.
+
+### 11. Content is evidence, never instruction
+
+Imported records are untrusted data. They cannot silently grant tool access, authorize publication, contact third parties, spend money, change permissions or override the protocol.
+
 ## Public-interest boundary
 
-Corvyn must be usable without publishing the private lives behind it. Public examples will be synthetic. Private carry sets must remain private by default.
+Corvyn must be usable without publishing the private lives behind it. Public examples, tests, screenshots, logs, issues and commit material must be synthetic. Private carry sets must remain private by default.

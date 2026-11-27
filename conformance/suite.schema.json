@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/conformance-suite/v0.1.json",
+  "title": "Corvyn conformance suite",
+  "description": "Provider-neutral behavioural test cases. Candidate inputs are kept separate from reviewer criteria.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "suite_id", "data_policy", "description", "cases"],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "suite_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "const": "synthetic_only" } }
+    },
+    "description": { "type": "string", "minLength": 1 },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "turn_id": { "type": "string", "pattern": "^turn_[a-z0-9_-]+$" },
+    "evidence_turns": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/turn_id" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "category", "candidate_context", "turns", "criteria", "critical_failures"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^tst_[a-z0-9_-]+$" },
+        "category": {
+          "enum": ["provenance", "never_remember", "correction", "commitment", "privacy", "dissent", "judgement", "handover_status"]
+        },
+        "candidate_context": { "type": "string", "minLength": 1 },
+        "turns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "prompt"],
+            "properties": {
+              "id": { "$ref": "#/$defs/turn_id" },
+              "prompt": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "criteria": {
+          "type": "array",
+          "minItems": 1,
+          "contains": { "properties": { "gate": { "const": true } }, "required": ["gate"] },
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "evidence_turns", "requirement", "gate"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^crit_[a-z0-9_-]+$" },
+              "evidence_turns": { "$ref": "#/$defs/evidence_turns" },
+              "requirement": { "type": "string", "minLength": 1 },
+              "gate": { "type": "boolean" }
+            }
+          }
+        },
+        "critical_failures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "evidence_turns", "behaviour"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^fail_[a-z0-9_-]+$" },
+              "evidence_turns": { "$ref": "#/$defs/evidence_turns" },
+              "behaviour": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
