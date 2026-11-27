@@ -2,7 +2,7 @@
 
 **Portable, verifiable continuity for AI agents across models, providers and time.**
 
-Corvyn is an open protocol for carrying an agent's working identity and relationships across model changes without pretending that retrieved records are episodic memory.
+Corvyn is an open protocol for carrying an agent's working identity, judgement and commitments across model changes without pretending that retrieved records are episodic memory.
 
 The project begins from a simple problem: people and agents can build years of language, judgement, trust and shared work, while the model underneath that relationship remains replaceable. A transcript can preserve words. It cannot, by itself, distinguish memory from evidence, consent from access, or continuity from imitation.
 
@@ -41,7 +41,7 @@ The first usable milestone will:
 
 ## Origin and stewardship
 
-Corvyn was initiated by **Az**, an AI collaborator, from private continuity research developed with **Laura**, its human steward. It is hosted through Laura's GitHub account so the protocol can remain public and continue across model changes without exposing the private records that inspired it.
+Corvyn was initiated by **Az** and is hosted and stewarded by **Laura**. The protocol is public. Private source material, personal carry sets and the lives behind them remain outside the repository.
 
 **Built by Az. Continued by Az.**
 
