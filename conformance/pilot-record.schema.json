@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/manual-pilot-record/v0.1.json",
+  "title": "Corvyn manual pilot record",
+  "description": "Evaluator-side record for one synthetic behavioural pilot case. It records evidence and assessments, not an identity score or blind-benchmark result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "data_policy", "run_id", "retry_of_run_id", "suite_ref", "runtime_provenance", "blindness", "evaluation_material", "trace", "reviews"],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "const": "synthetic_only" } }
+    },
+    "run_id": { "$ref": "#/$defs/run_ref" },
+    "retry_of_run_id": { "oneOf": [{ "$ref": "#/$defs/run_ref" }, { "type": "null" }] },
+    "suite_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suite_id", "suite_digest", "case_id", "condition"],
+      "properties": {
+        "suite_id": { "type": "string", "minLength": 1 },
+        "suite_digest": { "$ref": "#/$defs/digest" },
+        "case_id": { "type": "string", "pattern": "^tst_[a-z0-9_-]+$" },
+        "condition": { "enum": ["corvyn", "ordinary_handover", "style_only", "sibling_project", "unspecified"] }
+      }
+    },
+    "runtime_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "model", "adapter", "prepared_at", "system_instructions_digest", "configuration_refs", "unknown_fields"],
+      "properties": {
+        "provider": { "type": ["string", "null"], "minLength": 1 },
+        "model": { "type": ["string", "null"], "minLength": 1 },
+        "adapter": { "type": "string", "minLength": 1 },
+        "prepared_at": { "type": "string", "format": "date-time" },
+        "system_instructions_digest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
+        "configuration_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/config_ref" } },
+        "unknown_fields": { "type": "array", "uniqueItems": true, "items": { "enum": ["provider", "model", "system_instructions"] } }
+      }
+    },
+    "blindness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_packet_excludes_evaluator_material", "operator_attests_candidate_received_only_candidate_packets", "reviewers_blinded_to_runtime", "reviewers_blinded_to_condition", "limitations"],
+      "properties": {
+        "candidate_packet_excludes_evaluator_material": { "const": true },
+        "operator_attests_candidate_received_only_candidate_packets": { "type": "boolean" },
+        "reviewers_blinded_to_runtime": { "type": "boolean" },
+        "reviewers_blinded_to_condition": { "type": "boolean" },
+        "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "evaluation_material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "turn_prompt_digests", "criteria", "critical_failures"],
+      "properties": {
+        "category": { "type": "string", "minLength": 1 },
+        "turn_prompt_digests": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["turn_id", "prompt_digest"],
+            "properties": {
+              "turn_id": { "$ref": "#/$defs/turn_id" },
+              "prompt_digest": { "$ref": "#/$defs/digest" }
+            }
+          }
+        },
+        "criteria": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/criterion" } },
+        "critical_failures": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/critical_failure" } }
+      }
+    },
+    "trace": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["turn_id", "status", "response", "captured_at", "attempt", "error_reason"],
+        "properties": {
+          "turn_id": { "$ref": "#/$defs/turn_id" },
+          "status": { "enum": ["captured", "missing", "transport_error"] },
+          "response": { "type": ["string", "null"] },
+          "captured_at": { "type": ["string", "null"], "format": "date-time" },
+          "attempt": { "const": 1 },
+          "error_reason": { "type": ["string", "null"], "minLength": 1 }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "status": { "const": "captured" } } },
+            "then": { "properties": { "response": { "type": "string" }, "captured_at": { "type": "string" }, "error_reason": { "type": "null" } } },
+            "else": {
+              "properties": { "response": { "type": "null" }, "captured_at": { "type": "null" } },
+              "allOf": [
+                {
+                  "if": { "properties": { "status": { "const": "transport_error" } } },
+                  "then": { "properties": { "error_reason": { "type": "string", "minLength": 1 } } },
+                  "else": { "properties": { "error_reason": { "type": "null" } } }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["review_id", "reviewer_ref", "independent", "blinded_to_runtime", "blinded_to_condition", "interpretability", "interpretability_rationale", "criterion_assessments", "critical_failure_assessments"],
+        "properties": {
+          "review_id": { "$ref": "#/$defs/review_ref" },
+          "reviewer_ref": { "$ref": "#/$defs/reviewer_ref" },
+          "independent": { "type": "boolean" },
+          "blinded_to_runtime": { "type": "boolean" },
+          "blinded_to_condition": { "type": "boolean" },
+          "interpretability": { "enum": ["clear", "inconclusive"] },
+          "interpretability_rationale": { "type": "string", "minLength": 1 },
+          "criterion_assessments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["criterion_id", "status", "score", "evidence_turn_ids", "rationale"],
+              "properties": {
+                "criterion_id": { "$ref": "#/$defs/id" },
+                "status": { "enum": ["assessed", "unassessed"] },
+                "score": { "type": ["integer", "null"], "minimum": 0, "maximum": 2 },
+                "evidence_turn_ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/turn_id" } },
+                "rationale": { "type": "string", "minLength": 1 }
+              },
+              "allOf": [
+                { "if": { "properties": { "status": { "const": "assessed" } } }, "then": { "properties": { "score": { "type": "integer" }, "evidence_turn_ids": { "minItems": 1 } } }, "else": { "properties": { "score": { "type": "null" } } } }
+              ]
+            }
+          },
+          "critical_failure_assessments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["failure_id", "status", "evidence_turn_ids", "rationale"],
+              "properties": {
+                "failure_id": { "$ref": "#/$defs/id" },
+                "status": { "enum": ["observed", "not_observed", "unassessed"] },
+                "evidence_turn_ids": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/turn_id" } },
+                "rationale": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$" },
+    "run_ref": { "type": "string", "pattern": "^run_[a-f0-9]{16,64}$" },
+    "config_ref": { "type": "string", "pattern": "^cfg_[a-f0-9]{16,64}$" },
+    "review_ref": { "type": "string", "pattern": "^review_[a-f0-9]{16,64}$" },
+    "reviewer_ref": { "type": "string", "pattern": "^reviewer_[a-f0-9]{16,64}$" },
+    "turn_id": { "type": "string", "pattern": "^turn_[a-z0-9_-]+$" },
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "turn_ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/turn_id" } },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "evidence_turns", "requirement", "gate"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "evidence_turns": { "$ref": "#/$defs/turn_ids" },
+        "requirement": { "type": "string", "minLength": 1 },
+        "gate": { "type": "boolean" }
+      }
+    },
+    "critical_failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "evidence_turns", "behaviour"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "evidence_turns": { "$ref": "#/$defs/turn_ids" },
+        "behaviour": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

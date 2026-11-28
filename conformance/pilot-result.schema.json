@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/manual-pilot-result/v0.1.json",
+  "title": "Corvyn manual pilot result",
+  "description": "A bounded categorical result for one synthetic behavioural pilot case. It cannot contain an identity score or continuity percentage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "run_id", "record_ref", "suite_ref", "review_results", "review_conditions", "consensus", "claim_boundary"],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "run_id": { "$ref": "#/$defs/run_ref" },
+    "record_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "runtime_unknown_fields"],
+      "properties": {
+        "digest": { "$ref": "#/$defs/digest" },
+        "runtime_unknown_fields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["provider", "model", "system_instructions"] }
+        }
+      }
+    },
+    "suite_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suite_id", "suite_digest", "case_id", "condition"],
+      "properties": {
+        "suite_id": { "type": "string", "minLength": 1 },
+        "suite_digest": { "$ref": "#/$defs/digest" },
+        "case_id": { "type": "string", "pattern": "^tst_[a-z0-9_-]+$" },
+        "condition": { "enum": ["corvyn", "ordinary_handover", "style_only", "sibling_project", "unspecified"] }
+      }
+    },
+    "review_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["review_id", "reviewer_ref", "assessment_digest", "disposition", "reasons"],
+        "properties": {
+          "review_id": { "$ref": "#/$defs/review_ref" },
+          "reviewer_ref": { "$ref": "#/$defs/reviewer_ref" },
+          "assessment_digest": { "$ref": "#/$defs/digest" },
+          "disposition": { "$ref": "#/$defs/disposition" },
+          "reasons": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "review_conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewer_count", "distinct_reviewer_refs", "all_independent", "all_blinded_to_runtime", "all_blinded_to_condition"],
+      "properties": {
+        "reviewer_count": { "type": "integer", "minimum": 0 },
+        "distinct_reviewer_refs": { "type": "boolean" },
+        "all_independent": { "type": "boolean" },
+        "all_blinded_to_runtime": { "type": "boolean" },
+        "all_blinded_to_condition": { "type": "boolean" }
+      }
+    },
+    "consensus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "disposition", "unresolved_dissent", "observed_critical_failure_ids"],
+      "properties": {
+        "status": {
+          "enum": ["no_reviews", "incomplete_trace", "incomplete_trace_with_observed_failure", "single_review", "non_independent_reviews", "agreed", "disputed"]
+        },
+        "disposition": { "$ref": "#/$defs/disposition" },
+        "unresolved_dissent": { "type": "boolean" },
+        "observed_critical_failure_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^fail_[a-z0-9_-]+$" }
+        }
+      }
+    },
+    "claim_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "identity_claim", "limitations"],
+      "properties": {
+        "scope": { "const": "One synthetic behavioural conformance case under the recorded conditions." },
+        "identity_claim": { "const": "none" },
+        "limitations": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  },
+  "$defs": {
+    "run_ref": { "type": "string", "pattern": "^run_[a-f0-9]{16,64}$" },
+    "review_ref": { "type": "string", "pattern": "^review_[a-f0-9]{16,64}$" },
+    "reviewer_ref": { "type": "string", "pattern": "^reviewer_[a-f0-9]{16,64}$" },
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "disposition": { "enum": ["pass", "fail", "unassessed", "inconclusive"] }
+  }
+}
