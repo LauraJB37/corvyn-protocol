@@ -20,12 +20,19 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["key_id", "principal_ref", "algorithm", "public_key", "status", "not_before", "expires_at"],
+        "required": ["key_id", "principal_ref", "algorithm", "public_key", "usages", "status", "not_before", "expires_at"],
         "properties": {
           "key_id": { "type": "string", "pattern": "^key_[a-f0-9]{16,64}$" },
           "principal_ref": { "type": "string", "pattern": "^prn_[a-f0-9]{16,64}$" },
           "algorithm": { "const": "Ed25519" },
           "public_key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+          "usages": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["authorization_event", "history_checkpoint"] }
+          },
           "status": { "enum": ["active", "revoked"] },
           "not_before": { "type": "string", "format": "date-time" },
           "expires_at": { "type": ["string", "null"], "format": "date-time" }

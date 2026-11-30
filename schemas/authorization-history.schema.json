@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/authorization-history/v0.1.json",
+  "title": "Corvyn synthetic authorization history snapshot",
+  "description": "A synthetic ordered event history bound to a signed checkpoint. Event objects are validated separately against the authorization-event schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "data_policy", "history_id", "events", "checkpoint"],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "const": "synthetic_only" } }
+    },
+    "history_id": { "$ref": "#/$defs/history_ref" },
+    "events": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format_version", "data_policy", "history_id", "generated_at", "event_count",
+        "event_refs", "previous_checkpoint_digest", "signer", "signature"
+      ],
+      "properties": {
+        "format_version": { "const": "0.1" },
+        "data_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": { "mode": { "const": "synthetic_only" } }
+        },
+        "history_id": { "$ref": "#/$defs/history_ref" },
+        "generated_at": { "type": "string", "format": "date-time" },
+        "event_count": { "type": "integer", "minimum": 1 },
+        "event_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["event_id", "event_digest"],
+            "properties": {
+              "event_id": { "$ref": "#/$defs/event_ref" },
+              "event_digest": { "$ref": "#/$defs/digest" }
+            }
+          }
+        },
+        "previous_checkpoint_digest": {
+          "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }]
+        },
+        "signer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["principal_ref", "key_id"],
+          "properties": {
+            "principal_ref": { "$ref": "#/$defs/principal_ref" },
+            "key_id": { "$ref": "#/$defs/key_ref" }
+          }
+        },
+        "signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["algorithm", "key_id", "value"],
+          "properties": {
+            "algorithm": { "const": "Ed25519" },
+            "key_id": { "$ref": "#/$defs/key_ref" },
+            "value": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "history_ref": { "type": "string", "pattern": "^hst_[a-f0-9]{16,64}$" },
+    "event_ref": { "type": "string", "pattern": "^evt_[a-f0-9]{16,64}$" },
+    "key_ref": { "type": "string", "pattern": "^key_[a-f0-9]{16,64}$" },
+    "principal_ref": { "type": "string", "pattern": "^prn_[a-f0-9]{16,64}$" },
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" }
+  }
+}

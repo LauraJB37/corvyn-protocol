@@ -55,11 +55,20 @@ jobs:
             exit 1
           fi
 
+      - name: Verify authorization history checkpoint
+        shell: bash
+        run: |
+          checkpoint_digest="$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)"
+          python verify_authorization_history.py \
+            examples/authorization-history.synthetic.json \
+            examples/authorization-key-registry.synthetic.json \
+            --expected-checkpoint-digest "$checkpoint_digest"
+
       - name: Run tests
         run: python -m unittest discover -s tests -t . -v
 
       - name: Compile Python sources
-        run: python -m compileall -q conformance tests validate_carry_set.py verify_authorization_event.py
+        run: python -m compileall -q conformance tests validate_carry_set.py verify_authorization_event.py verify_authorization_history.py
 
       - name: Check patch whitespace
         run: git diff --check HEAD^
