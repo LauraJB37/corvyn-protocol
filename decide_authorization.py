@@ -31,7 +31,7 @@ LIMITATIONS = [
 
 def event_matches_resource(event, request, resource):
     return (
-        sorted(event["subject_refs"]) == sorted(resource["subject_refs"])
+        set(event["subject_refs"]).issubset(resource["subject_refs"])
         and event["destination"] == request["destination"]
         and event["purpose_ref"] == request["purpose_ref"]
         and request["scope"] in event["scopes"]
@@ -109,6 +109,7 @@ def decide(request, history, registry, *, expected_checkpoint_digest, evaluation
     for resource in request["resources"]:
         codes = set()
         matches = []
+        covered_subjects = set()
         for grant_ref in resource["grant_event_refs"]:
             grant = by_id.get(grant_ref)
             if grant is None or grant["event_type"] != "grant":
@@ -130,8 +131,9 @@ def decide(request, history, registry, *, expected_checkpoint_digest, evaluation
                 codes.add("GRANT_SUPERSEDED")
                 continue
             matches.append(grant_ref)
+            covered_subjects.update(grant["subject_refs"])
 
-        if matches:
+        if set(resource["subject_refs"]).issubset(covered_subjects):
             resource_results.append({
                 "resource_ref": resource["resource_ref"],
                 "decision": "permit",
@@ -139,6 +141,8 @@ def decide(request, history, registry, *, expected_checkpoint_digest, evaluation
                 "matched_grant_event_ids": sorted(matches),
             })
         else:
+            if matches:
+                codes.add("SUBJECT_AUTHORITY_INCOMPLETE")
             if not codes:
                 codes.add("NO_ACTIVE_MATCHING_GRANT")
             resource_results.append({

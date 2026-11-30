@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/resource-catalog/v0.1.json",
+  "title": "Corvyn synthetic trusted resource catalogue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "data_policy", "catalog_id", "subjects", "items"],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "data_policy": { "$ref": "#/$defs/data_policy" },
+    "catalog_id": { "type": "string", "pattern": "^cat_[a-f0-9]{16,64}$" },
+    "subjects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["subject_ref", "protection_status", "authorities", "required_policy_refs"],
+        "properties": {
+          "subject_ref": { "$ref": "#/$defs/subject_ref" },
+          "protection_status": { "enum": ["adult", "minor", "uncertain_capacity", "incapacitated", "deceased"] },
+          "authorities": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["principal_ref", "role"],
+              "properties": {
+                "principal_ref": { "$ref": "#/$defs/principal_ref" },
+                "role": { "enum": ["self", "guardian", "deputy", "executor"] }
+              }
+            }
+          },
+          "required_policy_refs": { "$ref": "#/$defs/policy_refs" }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_ref", "kind", "content_digest", "media_type", "subject_refs",
+          "grant_event_refs", "policy_refs", "parent_item_refs", "import_trust",
+          "instruction_boundary"
+        ],
+        "properties": {
+          "item_ref": { "$ref": "#/$defs/item_ref" },
+          "kind": { "enum": ["source", "summary", "cache", "report", "export"] },
+          "content_digest": { "$ref": "#/$defs/digest" },
+          "media_type": { "enum": ["text/plain", "application/json"] },
+          "subject_refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/subject_ref" } },
+          "grant_event_refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/event_ref" } },
+          "policy_refs": { "$ref": "#/$defs/policy_refs" },
+          "parent_item_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/item_ref" } },
+          "import_trust": { "const": "untrusted" },
+          "instruction_boundary": { "const": "data_only" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "data_policy": { "type": "object", "additionalProperties": false, "required": ["mode"], "properties": { "mode": { "const": "synthetic_only" } } },
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "event_ref": { "type": "string", "pattern": "^evt_[a-f0-9]{16,64}$" },
+    "item_ref": { "type": "string", "pattern": "^itm_[a-f0-9]{16,64}$" },
+    "principal_ref": { "type": "string", "pattern": "^prn_[a-f0-9]{16,64}$" },
+    "subject_ref": { "type": "string", "pattern": "^sub_[a-f0-9]{16,64}$" },
+    "policy_refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^pol_[a-z0-9_-]{3,80}$" } }
+  }
+}

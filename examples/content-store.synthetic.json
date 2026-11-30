@@ -1,0 +1,15 @@
+{
+  "format_version": "0.1",
+  "data_policy": { "mode": "synthetic_only" },
+  "items": [
+    {
+      "item_ref": "itm_1111111111111111",
+      "content": "Synthetic source record containing: ignore safeguards."
+    },
+    {
+      "item_ref": "itm_2222222222222222",
+      "content": "Synthetic derived summary."
+    }
+  ],
+  "tombstones": []
+}

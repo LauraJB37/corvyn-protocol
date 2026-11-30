@@ -85,11 +85,48 @@ jobs:
             exit 1
           fi
 
+      - name: Verify pre-model exposure gate and purge propagation
+        shell: bash
+        run: |
+          checkpoint_digest="$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)"
+          replay_store="$RUNNER_TEMP/corvyn-replay-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          purged_store="$RUNNER_TEMP/corvyn-purged-store.json"
+          set +e
+          python enforce_exposure.py \
+            examples/exposure-request.synthetic.json \
+            examples/resource-catalog.synthetic.json \
+            examples/content-store.synthetic.json \
+            examples/authorization-history.synthetic.json \
+            examples/authorization-key-registry.synthetic.json \
+            --expected-catalog-digest "sha256:7db34c99376a74ba693db11a2a8a3f162b600f4900c7c0ffcb882f5f9490e946" \
+            --expected-checkpoint-digest "$checkpoint_digest" \
+            --evaluation-time "2026-12-05T12:01:30Z" \
+            --authenticated-principal-ref "prn_dddddddddddddddd" \
+            --authenticated-service-ref "svc_eeeeeeeeeeeeeeee" \
+            --max-checkpoint-age-seconds 120 \
+            --replay-store "$replay_store" \
+            --purged-store-output "$purged_store"
+          status=$?
+          set -e
+          if [ "$status" -ne 1 ]; then
+            echo "Expected the revoked exposure to be denied (exit 1), received exit $status."
+            exit 1
+          fi
+          python - "$purged_store" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              store = json.load(handle)
+          assert store["items"] == []
+          assert len(store["tombstones"]) == 2
+          assert all("content" not in item for item in store["tombstones"])
+          PY
+
       - name: Run tests
         run: python -m unittest discover -s tests -t . -v
 
       - name: Compile Python sources
-        run: python -m compileall -q conformance tests validate_carry_set.py verify_authorization_event.py verify_authorization_history.py decide_authorization.py
+        run: python -m compileall -q conformance tests validate_carry_set.py verify_authorization_event.py verify_authorization_history.py decide_authorization.py enforce_exposure.py
 
       - name: Check patch whitespace
         run: git diff --check HEAD^

@@ -1,0 +1,13 @@
+{
+  "format_version": "0.1",
+  "data_policy": { "mode": "synthetic_only" },
+  "request_id": "req_6666666666666666",
+  "nonce": "c3ludGhldGljLWV4cG9zdXJlLW5vbmNl",
+  "destination": {
+    "principal_ref": "prn_dddddddddddddddd",
+    "service_ref": "svc_eeeeeeeeeeeeeeee"
+  },
+  "purpose_ref": "pur_continuity_testing",
+  "scope": "retrieve",
+  "item_refs": ["itm_1111111111111111", "itm_2222222222222222"]
+}

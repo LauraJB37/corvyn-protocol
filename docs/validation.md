@@ -120,3 +120,30 @@ python decide_authorization.py \
 The example history contains an effective revocation, so this command returns a structured denial and exits `1`. A permit exits `0`; an unreadable or unsafe processing error exits `2`.
 
 Every resource must cite candidate grant-event references and match exact subjects, authenticated destination, purpose, scope, policies and time. One denied resource denies the entire action. The enforcement adapter remains responsible for authenticating runtime identity, resolving resource metadata from a trusted catalogue and actually blocking or releasing data.
+
+## Pre-model exposure gateway
+
+`enforce_exposure.py` is the synthetic reference enforcement adapter. It checks a separately pinned catalogue digest, authenticated destination, current signed authorization history, per-subject authority, content digests, derivation lineage and a persistent nonce claim before emitting any content.
+
+The checked-in example uses the current revoked history, so it denies exposure and writes a synthetic purged-store copy:
+
+```sh
+python enforce_exposure.py \
+  examples/exposure-request.synthetic.json \
+  examples/resource-catalog.synthetic.json \
+  examples/content-store.synthetic.json \
+  examples/authorization-history.synthetic.json \
+  examples/authorization-key-registry.synthetic.json \
+  --expected-catalog-digest "sha256:7db34c99376a74ba693db11a2a8a3f162b600f4900c7c0ffcb882f5f9490e946" \
+  --expected-checkpoint-digest "$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)" \
+  --evaluation-time "2026-12-05T12:01:30Z" \
+  --authenticated-principal-ref "prn_dddddddddddddddd" \
+  --authenticated-service-ref "svc_eeeeeeeeeeeeeeee" \
+  --max-checkpoint-age-seconds 120 \
+  --replay-store .local/replay-claims \
+  --purged-store-output .local/purged-store.json
+```
+
+A permitted packet labels every imported item `untrusted_data` and sets `action_authority` to `false`. A denied atomic batch contains no content. Revocation marks the affected item and every catalogued descendant for purge, including summaries, caches, reports and exports.
+
+The filesystem nonce store demonstrates durable replay rejection for one host. Distributed implementations need a transactional shared uniqueness constraint. See [Deletion and revocation limits](deletion-limits.md) before making any deletion claim.

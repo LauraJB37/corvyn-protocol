@@ -9,7 +9,7 @@
 - [x] Synthetic example
 - [x] Schema validator and automated tests
 - [x] Continuity event ledger schema
-- [ ] Consent and revocation event schema
+- [x] Signed consent/grant and revocation event schema with authenticated history and fail-closed synthetic enforcement
 
 ## v0.2: Wake and evaluation
 
