@@ -100,3 +100,23 @@ python verify_authorization_history.py \
 The verifier binds the exact ordered events to a separately signed checkpoint, enforces separate event and checkpoint key roles, rejects duplicate identifiers, nonces and issuer sequences, and validates event lineage. A stale but otherwise valid checkpoint fails when it does not match the independently expected digest.
 
 Passing this check proves snapshot integrity and expected freshness for synthetic test material. It still does not authorize an action. The next layer may compute a decision only from a history that passes this gate.
+
+## Synthetic authorization decisions
+
+The reference decision engine requires authenticated destination identity, evaluation time, checkpoint freshness and the expected checkpoint digest as separate runtime inputs. It never treats identity written inside the request as authenticated:
+
+```sh
+python decide_authorization.py \
+  examples/authorization-request.synthetic.json \
+  examples/authorization-history.synthetic.json \
+  examples/authorization-key-registry.synthetic.json \
+  --expected-checkpoint-digest "$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)" \
+  --evaluation-time "2026-12-05T12:01:30Z" \
+  --authenticated-principal-ref "prn_dddddddddddddddd" \
+  --authenticated-service-ref "svc_eeeeeeeeeeeeeeee" \
+  --max-checkpoint-age-seconds 120
+```
+
+The example history contains an effective revocation, so this command returns a structured denial and exits `1`. A permit exits `0`; an unreadable or unsafe processing error exits `2`.
+
+Every resource must cite candidate grant-event references and match exact subjects, authenticated destination, purpose, scope, policies and time. One denied resource denies the entire action. The enforcement adapter remains responsible for authenticating runtime identity, resolving resource metadata from a trusted catalogue and actually blocking or releasing data.

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/authorization-decision/v0.1.json",
+  "title": "Corvyn synthetic authorization decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version", "data_policy", "request_ref", "checkpoint_digest",
+    "evaluated_at", "authenticated_destination", "decision", "reason_codes",
+    "resource_results", "limitations"
+  ],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "const": "synthetic_only" } }
+    },
+    "request_ref": { "$ref": "#/$defs/digest" },
+    "checkpoint_digest": { "$ref": "#/$defs/digest" },
+    "evaluated_at": { "type": "string", "format": "date-time" },
+    "authenticated_destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["principal_ref", "service_ref"],
+      "properties": {
+        "principal_ref": { "type": "string", "pattern": "^prn_[a-f0-9]{16,64}$" },
+        "service_ref": { "type": "string", "pattern": "^svc_[a-f0-9]{16,64}$" }
+      }
+    },
+    "decision": { "enum": ["permit", "deny"] },
+    "reason_codes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/reason" }
+    },
+    "resource_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_ref", "decision", "reason_codes", "matched_grant_event_ids"],
+        "properties": {
+          "resource_ref": { "type": "string", "pattern": "^res_[a-f0-9]{16,64}$" },
+          "decision": { "enum": ["permit", "deny"] },
+          "reason_codes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/reason" } },
+          "matched_grant_event_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^evt_[a-f0-9]{16,64}$" }
+          }
+        }
+      }
+    },
+    "limitations": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "reason": {
+      "enum": [
+        "PERMIT", "INVALID_REQUEST", "INVALID_HISTORY", "AUTHENTICATED_DESTINATION_MISMATCH",
+        "CHECKPOINT_FROM_FUTURE", "CHECKPOINT_TOO_OLD", "INVALID_GRANT_REFERENCE",
+        "GRANT_MISMATCH", "GRANT_NOT_YET_EFFECTIVE", "GRANT_EXPIRED",
+        "GRANT_REVOKED", "GRANT_SUPERSEDED", "NO_ACTIVE_MATCHING_GRANT"
+      ]
+    }
+  }
+}

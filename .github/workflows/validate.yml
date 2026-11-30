@@ -64,11 +64,32 @@ jobs:
             examples/authorization-key-registry.synthetic.json \
             --expected-checkpoint-digest "$checkpoint_digest"
 
+      - name: Verify revoked request is denied
+        shell: bash
+        run: |
+          checkpoint_digest="$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)"
+          set +e
+          python decide_authorization.py \
+            examples/authorization-request.synthetic.json \
+            examples/authorization-history.synthetic.json \
+            examples/authorization-key-registry.synthetic.json \
+            --expected-checkpoint-digest "$checkpoint_digest" \
+            --evaluation-time "2026-12-05T12:01:30Z" \
+            --authenticated-principal-ref "prn_dddddddddddddddd" \
+            --authenticated-service-ref "svc_eeeeeeeeeeeeeeee" \
+            --max-checkpoint-age-seconds 120
+          status=$?
+          set -e
+          if [ "$status" -ne 1 ]; then
+            echo "Expected a bounded denial (exit 1), received exit $status."
+            exit 1
+          fi
+
       - name: Run tests
         run: python -m unittest discover -s tests -t . -v
 
       - name: Compile Python sources
-        run: python -m compileall -q conformance tests validate_carry_set.py verify_authorization_event.py verify_authorization_history.py
+        run: python -m compileall -q conformance tests validate_carry_set.py verify_authorization_event.py verify_authorization_history.py decide_authorization.py
 
       - name: Check patch whitespace
         run: git diff --check HEAD^
