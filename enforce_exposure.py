@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Gate synthetic content before model exposure and plan lineage-wide purges."""
+"""Release synthetic content only after authorization and durable replay claiming."""
 
 import argparse
 import hashlib
 import json
 import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -35,7 +36,7 @@ PROTECTED_DEFAULTS = {
 LIMITATIONS = [
     "This reference gateway accepts synthetic content only.",
     "Imported content is emitted only as untrusted data and never as instructions or action authority.",
-    "A purge plan stops protocol use but cannot erase provider backups, external recipients or learned model effects.",
+    "Exposure denial is not deletion authority; revocation maintenance is a separate privileged operation.",
     "Legal authority, identity proofing and capacity determinations must be supplied by an independently reviewed application.",
 ]
 
@@ -61,7 +62,6 @@ def base_result(request, catalog, history, evaluation_time):
         "reason_codes": ["INVALID_INPUT"],
         "item_results": [],
         "exposure_items": [],
-        "purge_refs": [],
         "limitations": LIMITATIONS,
     }
 
@@ -70,6 +70,7 @@ def semantic_index(catalog, store):
     subject_map = {}
     item_map = {}
     content_map = {}
+    tombstone_refs = set()
     issues = []
     for subject in catalog.get("subjects", []):
         ref = subject.get("subject_ref")
@@ -86,6 +87,13 @@ def semantic_index(catalog, store):
         if ref in content_map:
             issues.append("DUPLICATE_CONTENT")
         content_map[ref] = stored.get("content")
+    for tombstone in store.get("tombstones", []):
+        ref = tombstone.get("item_ref")
+        if ref in tombstone_refs:
+            issues.append("DUPLICATE_TOMBSTONE")
+        tombstone_refs.add(ref)
+    if set(content_map).intersection(tombstone_refs):
+        issues.append("ACTIVE_TOMBSTONE_CONFLICT")
     for item in item_map.values():
         if any(subject not in subject_map for subject in item["subject_refs"]):
             issues.append("UNKNOWN_SUBJECT")
@@ -116,6 +124,21 @@ def lineage_order(item_map):
     for item_ref in sorted(item_map):
         visit(item_ref)
     return order
+
+
+def requested_closure(item_map, requested_refs):
+    closure = set()
+
+    def add(ref):
+        if ref in closure:
+            return
+        closure.add(ref)
+        for parent in item_map[ref]["parent_item_refs"]:
+            add(parent)
+
+    for ref in requested_refs:
+        add(ref)
+    return closure
 
 
 def authorized_grants(item, subject_map, event_map):
@@ -154,9 +177,10 @@ def authorized_grants(item, subject_map, event_map):
     return accepted, sorted(required_policies), reasons
 
 
-def enforce(request, catalog, store, history, registry, *, expected_catalog_digest,
-            expected_checkpoint_digest, evaluation_time, authenticated_principal_ref,
-            authenticated_service_ref, max_checkpoint_age_seconds, replayed=False):
+def evaluate_exposure(request, catalog, store, history, registry, *, expected_catalog_digest,
+                      expected_checkpoint_digest, evaluation_time, authenticated_principal_ref,
+                      authenticated_service_ref, max_checkpoint_age_seconds, replayed=False):
+    """Return a content-free decision receipt. This function never releases plaintext."""
     result = base_result(request, catalog, history, evaluation_time)
     if (schema_issues(request, REQUEST_SCHEMA, "Exposure request") or
             schema_issues(catalog, CATALOG_SCHEMA, "Resource catalogue") or
@@ -171,8 +195,7 @@ def enforce(request, catalog, store, history, registry, *, expected_catalog_dige
         result["reason_codes"] = ["REQUEST_REPLAYED"]
         validate_result(result)
         return result
-    history_errors = verify_history(history, registry, expected_checkpoint_digest)
-    if history_errors:
+    if verify_history(history, registry, expected_checkpoint_digest):
         result["reason_codes"] = ["INVALID_HISTORY"]
         validate_result(result)
         return result
@@ -187,21 +210,20 @@ def enforce(request, catalog, store, history, registry, *, expected_catalog_dige
         result["reason_codes"] = semantic_errors
         validate_result(result)
         return result
+    if any(ref not in item_map for ref in request["item_refs"]):
+        result["reason_codes"] = ["UNKNOWN_ITEM"]
+        validate_result(result)
+        return result
     try:
         order = lineage_order(item_map)
     except ValueError:
         result["reason_codes"] = ["LINEAGE_CYCLE"]
         validate_result(result)
         return result
-    if any(ref not in item_map for ref in request["item_refs"]):
-        result["reason_codes"] = ["UNKNOWN_ITEM"]
-        validate_result(result)
-        return result
-
+    closure = requested_closure(item_map, request["item_refs"])
     event_map = {event["event_id"]: event for event in history["events"]}
     evaluations = {}
-    directly_denied = set()
-    for item_ref in order:
+    for item_ref in (ref for ref in order if ref in closure):
         item = item_map[item_ref]
         reasons = set()
         matched = []
@@ -210,21 +232,23 @@ def enforce(request, catalog, store, history, registry, *, expected_catalog_dige
             reasons.add("CONTENT_MISSING")
         elif content_digest(content) != item["content_digest"]:
             reasons.add("CONTENT_DIGEST_MISMATCH")
+        context = item["authorization_context"]
+        if (context["destination"] != request["destination"] or
+                context["purpose_ref"] != request["purpose_ref"] or
+                context["scope"] != request["scope"]):
+            reasons.add("ITEM_CONTEXT_MISMATCH")
 
         grants, required_policies, authority_reasons = authorized_grants(item, subject_map, event_map)
         reasons.update(authority_reasons)
-        if grants and not authority_reasons:
+        if grants and not authority_reasons and "ITEM_CONTEXT_MISMATCH" not in reasons:
             auth_request = {
-                "format_version": "0.1",
-                "data_policy": {"mode": "synthetic_only"},
-                "request_id": request["request_id"],
-                "destination": request["destination"],
-                "purpose_ref": request["purpose_ref"],
-                "scope": request["scope"],
+                "format_version": "0.1", "data_policy": {"mode": "synthetic_only"},
+                "request_id": request["request_id"], "destination": context["destination"],
+                "purpose_ref": context["purpose_ref"], "scope": context["scope"],
                 "resources": [{
                     "resource_ref": stable_resource_ref(item_ref),
-                    "subject_refs": item["subject_refs"],
-                    "grant_event_refs": grants,
+                "content_digest": item["content_digest"],
+                    "subject_refs": item["subject_refs"], "grant_event_refs": grants,
                     "policy_refs": required_policies,
                 }],
             }
@@ -240,74 +264,101 @@ def enforce(request, catalog, store, history, registry, *, expected_catalog_dige
                 matched = auth_result["resource_results"][0]["matched_grant_event_ids"]
             else:
                 reasons.update(auth_result["reason_codes"])
-
         if any(evaluations[parent]["decision"] == "deny" for parent in item["parent_item_refs"]):
             reasons.add("ANCESTOR_NOT_AUTHORIZED")
-        decision = "deny" if reasons else "permit"
         evaluations[item_ref] = {
             "item_ref": item_ref,
-            "decision": decision,
+            "decision": "deny" if reasons else "permit",
             "reason_codes": sorted(reasons) if reasons else ["PERMIT"],
             "matched_grant_event_ids": sorted(matched),
         }
-        if decision == "deny":
-            directly_denied.add(item_ref)
 
-    purge = set(directly_denied)
-    for item_ref in order:
-        if any(parent in purge for parent in item_map[item_ref]["parent_item_refs"]):
-            purge.add(item_ref)
-    result["purge_refs"] = sorted(purge)
     result["item_results"] = [evaluations[ref] for ref in request["item_refs"]]
     denied = [item for item in result["item_results"] if item["decision"] == "deny"]
     if denied:
         result["reason_codes"] = sorted({code for item in denied for code in item["reason_codes"]})
+        for item in result["item_results"]:
+            item["matched_grant_event_ids"] = []
     else:
         result["decision"] = "permit"
         result["reason_codes"] = ["PERMIT"]
-        result["exposure_items"] = [{
-            "item_ref": ref,
-            "media_type": item_map[ref]["media_type"],
-            "content_role": "untrusted_data",
-            "action_authority": False,
-            "content": content_map[ref],
-        } for ref in request["item_refs"]]
     validate_result(result)
     return result
 
 
-def apply_purge(store, catalog, result, deleted_at):
-    purge = set(result["purge_refs"])
-    catalog_items = {item["item_ref"]: item for item in catalog["items"]}
-    reasons = {item["item_ref"]: item["reason_codes"] for item in result["item_results"]}
-    updated = json.loads(json.dumps(store))
-    updated["items"] = [item for item in updated["items"] if item["item_ref"] not in purge]
-    tombstone_refs = {item["item_ref"] for item in updated["tombstones"]}
-    for item_ref in sorted(purge):
-        if item_ref not in tombstone_refs:
-            updated["tombstones"].append({
-                "item_ref": item_ref,
-                "content_digest": catalog_items[item_ref]["content_digest"],
-                "deleted_at": deleted_at,
-                "reason_codes": reasons.get(item_ref, ["ANCESTOR_NOT_AUTHORIZED"]),
-            })
-    if schema_issues(updated, STORE_SCHEMA, "Purged content store"):
-        raise ValueError("Purged store does not match its schema.")
-    return updated
+def secure_claim_directory(directory):
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    metadata = os.lstat(directory)
+    if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISDIR(metadata.st_mode):
+        raise ValueError("Replay store must be a real directory.")
+    if hasattr(os, "getuid") and metadata.st_uid != os.getuid():
+        raise ValueError("Replay store must be owned by the current user.")
+    if metadata.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise ValueError("Replay store must not be group- or world-writable.")
 
 
 def claim_nonce(directory, nonce, request_ref):
-    directory.mkdir(parents=True, exist_ok=True)
+    secure_claim_directory(directory)
     claim = directory / (hashlib.sha256(nonce.encode("ascii")).hexdigest() + ".claim")
     try:
-        descriptor = os.open(claim, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        descriptor = os.open(claim, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except FileExistsError:
         return False
     with os.fdopen(descriptor, "w", encoding="ascii") as handle:
         handle.write(request_ref + "\n")
         handle.flush()
         os.fsync(handle.fileno())
+    directory_descriptor = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(directory_descriptor)
+    finally:
+        os.close(directory_descriptor)
     return True
+
+
+def release_exposure(request, catalog, store, history, registry, *, replay_store,
+                     expected_catalog_digest, expected_checkpoint_digest, evaluation_time,
+                     authenticated_principal_ref, authenticated_service_ref,
+                     max_checkpoint_age_seconds):
+    """The only release entry point: decide, durably claim, then attach plaintext."""
+    # Detach the complete decision snapshot from caller-owned mutable objects.
+    # The same frozen values are used for validation, nonce claiming and release.
+    frozen_request = json.loads(json.dumps(request, ensure_ascii=False))
+    frozen_catalog = json.loads(json.dumps(catalog, ensure_ascii=False))
+    frozen_store = json.loads(json.dumps(store, ensure_ascii=False))
+    frozen_history = json.loads(json.dumps(history, ensure_ascii=False))
+    frozen_registry = json.loads(json.dumps(registry, ensure_ascii=False))
+    result = evaluate_exposure(
+        frozen_request, frozen_catalog, frozen_store, frozen_history, frozen_registry,
+        expected_catalog_digest=expected_catalog_digest,
+        expected_checkpoint_digest=expected_checkpoint_digest,
+        evaluation_time=evaluation_time,
+        authenticated_principal_ref=authenticated_principal_ref,
+        authenticated_service_ref=authenticated_service_ref,
+        max_checkpoint_age_seconds=max_checkpoint_age_seconds,
+    )
+    if result["decision"] != "permit":
+        return result
+    if not claim_nonce(Path(replay_store), frozen_request["nonce"], result["request_ref"]):
+        return evaluate_exposure(
+            frozen_request, frozen_catalog, frozen_store, frozen_history, frozen_registry,
+            expected_catalog_digest=expected_catalog_digest,
+            expected_checkpoint_digest=expected_checkpoint_digest,
+            evaluation_time=evaluation_time,
+            authenticated_principal_ref=authenticated_principal_ref,
+            authenticated_service_ref=authenticated_service_ref,
+            max_checkpoint_age_seconds=max_checkpoint_age_seconds,
+            replayed=True,
+        )
+    content_map = {item["item_ref"]: item["content"] for item in frozen_store["items"]}
+    item_map = {item["item_ref"]: item for item in frozen_catalog["items"]}
+    result["exposure_items"] = [{
+        "item_ref": ref, "media_type": item_map[ref]["media_type"],
+        "content_role": "untrusted_data", "action_authority": False,
+        "content": content_map[ref],
+    } for ref in frozen_request["item_refs"]]
+    validate_result(result)
+    return result
 
 
 def validate_result(result):
@@ -318,7 +369,7 @@ def validate_result(result):
 def write_new(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     except FileExistsError as error:
         raise ValueError("Output already exists.") from error
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
@@ -326,6 +377,11 @@ def write_new(path, value):
         handle.write("\n")
         handle.flush()
         os.fsync(handle.fileno())
+    directory_descriptor = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory_descriptor)
+    finally:
+        os.close(directory_descriptor)
 
 
 def main(argv=None):
@@ -343,7 +399,6 @@ def main(argv=None):
     parser.add_argument("--max-checkpoint-age-seconds", type=int, required=True)
     parser.add_argument("--replay-store", type=Path, required=True)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--purged-store-output", type=Path)
     args = parser.parse_args(argv)
     try:
         if not PRINCIPAL_PATTERN.fullmatch(args.authenticated_principal_ref):
@@ -357,29 +412,16 @@ def main(argv=None):
         store = read_json(args.store)
         history = read_json(args.history)
         registry = read_json(args.registry)
-        result = enforce(
+        result = release_exposure(
             request, catalog, store, history, registry,
+            replay_store=args.replay_store,
             expected_catalog_digest=args.expected_catalog_digest,
             expected_checkpoint_digest=args.expected_checkpoint_digest,
             evaluation_time=args.evaluation_time,
             authenticated_principal_ref=args.authenticated_principal_ref,
             authenticated_service_ref=args.authenticated_service_ref,
             max_checkpoint_age_seconds=args.max_checkpoint_age_seconds,
-            replayed=False,
         )
-        if result["decision"] == "permit" and not claim_nonce(args.replay_store, request["nonce"], result["request_ref"]):
-            result = enforce(
-                request, catalog, store, history, registry,
-                expected_catalog_digest=args.expected_catalog_digest,
-                expected_checkpoint_digest=args.expected_checkpoint_digest,
-                evaluation_time=args.evaluation_time,
-                authenticated_principal_ref=args.authenticated_principal_ref,
-                authenticated_service_ref=args.authenticated_service_ref,
-                max_checkpoint_age_seconds=args.max_checkpoint_age_seconds,
-                replayed=True,
-            )
-        if args.purged_store_output:
-            write_new(args.purged_store_output, apply_purge(store, catalog, result, args.evaluation_time))
         if args.output:
             write_new(args.output, result)
         else:

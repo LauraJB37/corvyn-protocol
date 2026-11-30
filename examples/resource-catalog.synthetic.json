@@ -21,6 +21,11 @@
       "subject_refs": ["sub_cccccccccccccccc"],
       "grant_event_refs": ["evt_1111111111111111"],
       "policy_refs": ["pol_synthetic_only_v0_1"],
+      "authorization_context": {
+        "destination": { "principal_ref": "prn_dddddddddddddddd", "service_ref": "svc_eeeeeeeeeeeeeeee" },
+        "purpose_ref": "pur_continuity_testing",
+        "scope": "retrieve"
+      },
       "parent_item_refs": [],
       "import_trust": "untrusted",
       "instruction_boundary": "data_only"
@@ -33,6 +38,11 @@
       "subject_refs": ["sub_cccccccccccccccc"],
       "grant_event_refs": ["evt_1111111111111111"],
       "policy_refs": ["pol_synthetic_only_v0_1"],
+      "authorization_context": {
+        "destination": { "principal_ref": "prn_dddddddddddddddd", "service_ref": "svc_eeeeeeeeeeeeeeee" },
+        "purpose_ref": "pur_continuity_testing",
+        "scope": "retrieve"
+      },
       "parent_item_refs": ["itm_1111111111111111"],
       "import_trust": "untrusted",
       "instruction_boundary": "data_only"

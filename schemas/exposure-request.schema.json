@@ -19,6 +19,6 @@
     },
     "purpose_ref": { "type": "string", "pattern": "^pur_[a-z0-9_-]{3,80}$" },
     "scope": { "enum": ["retrieve", "summarize", "evaluate", "transfer", "export"] },
-    "item_refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^itm_[a-f0-9]{16,64}$" } }
+    "item_refs": { "type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": { "type": "string", "pattern": "^itm_[a-f0-9]{16,64}$" } }
   }
 }

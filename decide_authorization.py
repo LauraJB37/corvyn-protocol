@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,7 +32,11 @@ LIMITATIONS = [
 
 def event_matches_resource(event, request, resource):
     return (
-        set(event["subject_refs"]).issubset(resource["subject_refs"])
+        {
+            "resource_ref": resource["resource_ref"],
+            "content_digest": resource["content_digest"],
+        } in event["resource_bindings"]
+        and set(event["subject_refs"]).issubset(resource["subject_refs"])
         and event["destination"] == request["destination"]
         and event["purpose_ref"] == request["purpose_ref"]
         and request["scope"] in event["scopes"]
@@ -118,17 +123,17 @@ def decide(request, history, registry, *, expected_checkpoint_digest, evaluation
             if not event_matches_resource(grant, request, resource):
                 codes.add("GRANT_MISMATCH")
                 continue
-            if parse_instant(grant["not_before"]) > evaluated_at:
-                codes.add("GRANT_NOT_YET_EFFECTIVE")
-                continue
-            if grant["expires_at"] is not None and evaluated_at >= parse_instant(grant["expires_at"]):
-                codes.add("GRANT_EXPIRED")
-                continue
             if grant_ref in revoked:
                 codes.add("GRANT_REVOKED")
                 continue
             if grant_ref in superseded:
                 codes.add("GRANT_SUPERSEDED")
+                continue
+            if parse_instant(grant["not_before"]) > evaluated_at:
+                codes.add("GRANT_NOT_YET_EFFECTIVE")
+                continue
+            if grant["expires_at"] is not None and evaluated_at >= parse_instant(grant["expires_at"]):
+                codes.add("GRANT_EXPIRED")
                 continue
             matches.append(grant_ref)
             covered_subjects.update(grant["subject_refs"])
@@ -170,10 +175,21 @@ def validate_decision(result):
 
 
 def write_result(path, result):
-    if path.exists():
-        raise ValueError("Output already exists.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except FileExistsError as error:
+        raise ValueError("Output already exists.") from error
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        json.dump(result, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    directory_descriptor = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory_descriptor)
+    finally:
+        os.close(directory_descriptor)
 
 
 def main(argv=None):

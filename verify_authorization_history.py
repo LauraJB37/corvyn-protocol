@@ -49,6 +49,10 @@ def envelope(event):
     return {
         "issuer": event["issuer"]["principal_ref"],
         "subjects": sorted(event["subject_refs"]),
+        "resources": sorted(
+            event["resource_bindings"],
+            key=lambda binding: (binding["resource_ref"], binding["content_digest"]),
+        ),
         "destination": event["destination"],
         "purpose": event["purpose_ref"],
         "scopes": sorted(event["scopes"]),
@@ -79,10 +83,19 @@ def verify_history(history, registry, expected_checkpoint_digest):
                 issues.append(Issue("EVENT_BINDING_MISMATCH", f"/checkpoint/event_refs/{index}", "Checkpoint does not bind the event at this position."))
 
     key_map = {}
+    key_material = {}
     for index, key in enumerate(registry.get("keys", [])):
         if key.get("key_id") in key_map:
             issues.append(Issue("DUPLICATE_KEY_ID", f"/registry/keys/{index}/key_id", "Key identifier is duplicated."))
         key_map[key.get("key_id")] = key
+        public_key = key.get("public_key")
+        if public_key in key_material and key_material[public_key] != key.get("key_id"):
+            issues.append(Issue(
+                "KEY_MATERIAL_REUSED_ACROSS_ROLES",
+                f"/registry/keys/{index}/public_key",
+                "Distinct trust roles must use distinct cryptographic key material.",
+            ))
+        key_material[public_key] = key.get("key_id")
 
     signer = checkpoint["signer"]
     signature = checkpoint["signature"]

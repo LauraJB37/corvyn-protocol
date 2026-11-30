@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
 HISTORY = EXAMPLES / "authorization-history.synthetic.json"
 REGISTRY = EXAMPLES / "authorization-key-registry.synthetic.json"
-EXPECTED_DIGEST = "sha256:4b95e5d787afcbf8c540ed1a602800fe9ac67709763c14c4f2cfd151ca0fbb08"
+EXPECTED_DIGEST = "sha256:320289fde191e079769289dbf331e54717c5691e82f52651a3a52362fff7028e"
 
 
 def fixture_key(label):
@@ -99,6 +99,10 @@ class AuthorizationHistoryTests(unittest.TestCase):
         registry = self.load(REGISTRY)
         registry["keys"][1]["usages"] = ["authorization_event"]
         self.assertIn("KEY_USAGE_NOT_ALLOWED", self.codes(self.load(HISTORY), EXPECTED_DIGEST, registry))
+
+        registry = self.load(REGISTRY)
+        registry["keys"][1]["public_key"] = registry["keys"][0]["public_key"]
+        self.assertIn("KEY_MATERIAL_REUSED_ACROSS_ROLES", self.codes(self.load(HISTORY), EXPECTED_DIGEST, registry))
 
     def test_duplicate_nonce_and_noncontiguous_sequence_are_rejected(self):
         history = self.load(HISTORY)

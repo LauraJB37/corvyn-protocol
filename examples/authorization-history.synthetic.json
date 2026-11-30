@@ -15,6 +15,11 @@
         "key_id": "key_bbbbbbbbbbbbbbbb"
       },
       "subject_refs": ["sub_cccccccccccccccc"],
+      "resource_bindings": [
+        { "resource_ref": "res_4ca8b7f5e15fd673", "content_digest": "sha256:ce80f68d44fc2e9557386b5db24333d4286e3906910d4656e556421ec67d6c8b" },
+        { "resource_ref": "res_5555555555555555", "content_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555" },
+        { "resource_ref": "res_fbf940e711768b54", "content_digest": "sha256:a35c594074d408b61c0878103eb5be233e6b5c54557b04f4d2dc00d1235099b7" }
+      ],
       "destination": {
         "principal_ref": "prn_dddddddddddddddd",
         "service_ref": "svc_eeeeeeeeeeeeeeee"
@@ -30,7 +35,7 @@
       "signature": {
         "algorithm": "Ed25519",
         "key_id": "key_bbbbbbbbbbbbbbbb",
-        "value": "sQDXKdnR_lGmnm9IauNGE7bOqLy9duI7Wk60qoPU83jAh0f2UIikmTG8DFELcbTgCgyVZR6_OE1I2Xmwk52nAA"
+        "value": "smye0MQNivVEXep35M651w2Qo9Z_0mD4wZssif3gUese4P94134sG6Z1k2UoGRZFXJN30i7zCqi5-uLCmOQpAA"
       }
     },
     {
@@ -45,6 +50,11 @@
         "key_id": "key_bbbbbbbbbbbbbbbb"
       },
       "subject_refs": ["sub_cccccccccccccccc"],
+      "resource_bindings": [
+        { "resource_ref": "res_4ca8b7f5e15fd673", "content_digest": "sha256:ce80f68d44fc2e9557386b5db24333d4286e3906910d4656e556421ec67d6c8b" },
+        { "resource_ref": "res_5555555555555555", "content_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555" },
+        { "resource_ref": "res_fbf940e711768b54", "content_digest": "sha256:a35c594074d408b61c0878103eb5be233e6b5c54557b04f4d2dc00d1235099b7" }
+      ],
       "destination": {
         "principal_ref": "prn_dddddddddddddddd",
         "service_ref": "svc_eeeeeeeeeeeeeeee"
@@ -60,7 +70,7 @@
       "signature": {
         "algorithm": "Ed25519",
         "key_id": "key_bbbbbbbbbbbbbbbb",
-        "value": "XnRweemirBjBGva1dUCKgfL1OzbitA9GZuhbLcxUrKaiPbDlrOta9fRlWxI_vNTOMsLQLNZoGGXOrzs-AaVYCg"
+        "value": "6jDqCV2Rh6hvveL_L9yhZaJR6jOuRLKMo92eHB_BE7ugrFY5kBNi1ZWXLBCZsxXPbuSyKPDcyWEe7m31Z-mhBg"
       }
     }
   ],
@@ -73,11 +83,11 @@
     "event_refs": [
       {
         "event_id": "evt_1111111111111111",
-        "event_digest": "sha256:d53f7d9d84b2e6b7f10b9af425d835e2ca5e1f0affbb7403208eb99c584fc94a"
+        "event_digest": "sha256:d13363583b385a9f2c03e3cb350064e957b0f01fde4b443fe5ff23b6eb56d5b5"
       },
       {
         "event_id": "evt_2222222222222222",
-        "event_digest": "sha256:ebf0c37fd9b9cb602c53c717a08486ea76e916beec1ab2c2f9a228610938c437"
+        "event_digest": "sha256:c4e39e77db44d09d1481817c8ca5fbdde5d63b14f9d5069558dbc5a62e51dcb6"
       }
     ],
     "previous_checkpoint_digest": null,
@@ -88,7 +98,7 @@
     "signature": {
       "algorithm": "Ed25519",
       "key_id": "key_ffffffffffffffff",
-      "value": "zG9i5jR7JWFSklqLEb9kdy0LKdYCp1mpDUhKvOjUuGWZzWWHmsh7ugwHpD5p2FbA_wVg_zDQG156nrldHxjyAg"
+      "value": "13jKo7fWAYfeTuTMC1rvzwOJFolV4iHXi_w51mwd6sqeTgAZrtU9m69eLvYKrrUS6ZvrOTiIz8QebMKG0RoZBQ"
     }
   }
 }

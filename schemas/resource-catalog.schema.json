@@ -12,6 +12,7 @@
     "subjects": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 1000,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -39,12 +40,13 @@
     "items": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 1000,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "item_ref", "kind", "content_digest", "media_type", "subject_refs",
-          "grant_event_refs", "policy_refs", "parent_item_refs", "import_trust",
+          "grant_event_refs", "policy_refs", "authorization_context", "parent_item_refs", "import_trust",
           "instruction_boundary"
         ],
         "properties": {
@@ -55,10 +57,33 @@
           "subject_refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/subject_ref" } },
           "grant_event_refs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/event_ref" } },
           "policy_refs": { "$ref": "#/$defs/policy_refs" },
+          "authorization_context": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["destination", "purpose_ref", "scope"],
+            "properties": {
+              "destination": {
+                "type": "object", "additionalProperties": false, "required": ["principal_ref", "service_ref"],
+                "properties": {
+                  "principal_ref": { "$ref": "#/$defs/principal_ref" },
+                  "service_ref": { "type": "string", "pattern": "^svc_[a-f0-9]{16,64}$" }
+                }
+              },
+              "purpose_ref": { "type": "string", "pattern": "^pur_[a-z0-9_-]{3,80}$" },
+              "scope": { "enum": ["retrieve", "summarize", "evaluate", "transfer", "export"] }
+            }
+          },
           "parent_item_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/item_ref" } },
           "import_trust": { "const": "untrusted" },
           "instruction_boundary": { "const": "data_only" }
-        }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "source" } } },
+            "then": { "properties": { "parent_item_refs": { "maxItems": 0 } } },
+            "else": { "properties": { "parent_item_refs": { "minItems": 1 } } }
+          }
+        ]
       }
     }
   },

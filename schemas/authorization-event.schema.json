@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "format_version", "data_policy", "event_id", "event_type", "sequence",
-    "issued_at", "issuer", "subject_refs", "destination", "purpose_ref",
+    "issued_at", "issuer", "subject_refs", "resource_bindings", "destination", "purpose_ref",
     "scopes", "not_before", "expires_at", "supersedes_event_id",
     "revokes_event_ids", "policy_refs", "nonce", "signature"
   ],
@@ -35,8 +35,24 @@
     "subject_refs": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 100,
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/subject_ref" }
+    },
+    "resource_bindings": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_ref", "content_digest"],
+        "properties": {
+          "resource_ref": { "$ref": "#/$defs/resource_ref" },
+          "content_digest": { "$ref": "#/$defs/digest" }
+        }
+      }
     },
     "destination": {
       "type": "object",
@@ -51,6 +67,7 @@
     "scopes": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 7,
       "uniqueItems": true,
       "items": { "enum": ["store", "retrieve", "summarize", "evaluate", "transfer", "export", "delete"] }
     },
@@ -61,12 +78,14 @@
     },
     "revokes_event_ids": {
       "type": "array",
+      "maxItems": 100,
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/event_ref" }
     },
     "policy_refs": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 100,
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/policy_ref" }
     },
@@ -98,6 +117,8 @@
     "event_ref": { "type": "string", "pattern": "^evt_[a-f0-9]{16,64}$" },
     "key_ref": { "type": "string", "pattern": "^key_[a-f0-9]{16,64}$" },
     "principal_ref": { "type": "string", "pattern": "^prn_[a-f0-9]{16,64}$" },
+    "resource_ref": { "type": "string", "pattern": "^res_[a-f0-9]{16,64}$" },
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
     "subject_ref": { "type": "string", "pattern": "^sub_[a-f0-9]{16,64}$" },
     "service_ref": { "type": "string", "pattern": "^svc_[a-f0-9]{16,64}$" },
     "purpose_ref": { "type": "string", "pattern": "^pur_[a-z0-9_-]{3,80}$" },

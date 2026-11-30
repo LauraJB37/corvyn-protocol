@@ -19,7 +19,7 @@ EXAMPLES = ROOT / "examples"
 REQUEST = EXAMPLES / "authorization-request.synthetic.json"
 HISTORY = EXAMPLES / "authorization-history.synthetic.json"
 REGISTRY = EXAMPLES / "authorization-key-registry.synthetic.json"
-CURRENT_DIGEST = "sha256:4b95e5d787afcbf8c540ed1a602800fe9ac67709763c14c4f2cfd151ca0fbb08"
+CURRENT_DIGEST = "sha256:320289fde191e079769289dbf331e54717c5691e82f52651a3a52362fff7028e"
 PRINCIPAL = "prn_dddddddddddddddd"
 SERVICE = "svc_eeeeeeeeeeeeeeee"
 
@@ -95,6 +95,8 @@ class AuthorizationDecisionTests(unittest.TestCase):
 
     def test_subject_purpose_scope_policy_and_destination_must_match(self):
         mutations = [
+            lambda request: request["resources"][0].update(resource_ref="res_7777777777777777"),
+            lambda request: request["resources"][0].update(content_digest="sha256:" + "7" * 64),
             lambda request: request["resources"][0].update(subject_refs=["sub_7777777777777777"]),
             lambda request: request.update(purpose_ref="pur_other_testing"),
             lambda request: request.update(scope="export"),

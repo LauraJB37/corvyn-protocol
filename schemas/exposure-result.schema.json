@@ -7,7 +7,7 @@
   "required": [
     "format_version", "data_policy", "request_ref", "catalog_digest",
     "checkpoint_digest", "evaluated_at", "decision", "reason_codes",
-    "item_results", "exposure_items", "purge_refs", "limitations"
+    "item_results", "exposure_items", "limitations"
   ],
   "properties": {
     "format_version": { "const": "0.1" },
@@ -45,7 +45,6 @@
         }
       }
     },
-    "purge_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/item_ref" } },
     "limitations": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
   },
   "$defs": {
