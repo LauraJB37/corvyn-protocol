@@ -8,7 +8,7 @@ Accepted for the synthetic-only v0.1 reference gateway. This is not approval for
 
 All content passes through an external gateway before it can enter a model context. The gateway receives authenticated destination identity, trusted catalogue and history digests, bounded time and a persistent replay store from outside the request.
 
-The trusted catalogue binds each item to its content digest, represented subjects, candidate grants, authorization context, policies, derivation parents and artefact kind. Every signed grant also names the opaque resource references it can authorize, so a catalogue cannot repurpose a valid grant for another item. Source, summary, cache, report and export items use the same gate. Derived items cannot omit their parent lineage.
+The trusted catalogue binds each item to its content digest, represented subjects, candidate grants, authorization context, policies, derivation parents and artefact kind. Every signed grant also binds each opaque resource reference to its exact content digest, so a catalogue cannot repurpose a valid grant for another item or another version of its bytes. Source, summary, cache, report and export items use the same gate. Derived items cannot omit their parent lineage.
 
 Every subject must be covered by an active grant signed by a catalogue-authorised principal. Independent grants may jointly cover a multi-person record; incomplete coverage denies the item. Protective defaults require:
 

@@ -17,6 +17,7 @@ Corvyn authorization evidence begins as a versioned event signed with Ed25519 ov
 - issue and effect times plus optional expiry;
 - issuer principal and trusted key reference;
 - every represented subject;
+- each opaque resource reference and its exact content digest;
 - destination principal and service;
 - purpose and scopes;
 - applicable policy references;

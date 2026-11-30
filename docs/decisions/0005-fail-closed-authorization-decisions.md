@@ -12,7 +12,7 @@ A valid, current history is necessary but not sufficient. A decision engine can 
 
 The reference engine accepts a pre-resolved synthetic request plus a history that passes the authenticated-checkpoint gate. It receives the authenticated destination principal, authenticated service, evaluation time, expected checkpoint digest and maximum checkpoint age through separate runtime arguments.
 
-Every requested resource must name its opaque resource reference, exact represented subjects, applicable policy references and candidate grant-event references. A resource is permitted only when at least one referenced active grant matches all of:
+Every requested resource must name its opaque resource reference, exact content digest, represented subjects, applicable policy references and candidate grant-event references. A resource is permitted only when at least one referenced active grant matches all of:
 
 - exact subject set;
 - authenticated destination principal and service;

@@ -119,7 +119,7 @@ python decide_authorization.py \
 
 The example history contains an effective revocation, so this command returns a structured denial and exits `1`. A permit exits `0`; an unreadable or unsafe processing error exits `2`.
 
-Every resource must cite candidate grant-event references and match exact subjects, authenticated destination, purpose, scope, policies and time. One denied resource denies the entire action. The enforcement adapter remains responsible for authenticating runtime identity, resolving resource metadata from a trusted catalogue and actually blocking or releasing data.
+Every resource must cite candidate grant-event references and match its signed opaque reference, exact content digest, subjects, authenticated destination, purpose, scope, policies and time. One denied resource denies the entire action. The enforcement adapter remains responsible for authenticating runtime identity, resolving resource metadata from a trusted catalogue and actually blocking or releasing data.
 
 ## Pre-model exposure gateway
 

@@ -247,6 +247,7 @@ def evaluate_exposure(request, catalog, store, history, registry, *, expected_ca
                 "purpose_ref": context["purpose_ref"], "scope": context["scope"],
                 "resources": [{
                     "resource_ref": stable_resource_ref(item_ref),
+                "content_digest": item["content_digest"],
                     "subject_refs": item["subject_refs"], "grant_event_refs": grants,
                     "policy_refs": required_policies,
                 }],

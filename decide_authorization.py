@@ -32,7 +32,10 @@ LIMITATIONS = [
 
 def event_matches_resource(event, request, resource):
     return (
-        resource["resource_ref"] in event["resource_refs"]
+        {
+            "resource_ref": resource["resource_ref"],
+            "content_digest": resource["content_digest"],
+        } in event["resource_bindings"]
         and set(event["subject_refs"]).issubset(resource["subject_refs"])
         and event["destination"] == request["destination"]
         and event["purpose_ref"] == request["purpose_ref"]

@@ -25,7 +25,7 @@ CATALOG = EXAMPLES / "resource-catalog.synthetic.json"
 STORE = EXAMPLES / "content-store.synthetic.json"
 HISTORY = EXAMPLES / "authorization-history.synthetic.json"
 REGISTRY = EXAMPLES / "authorization-key-registry.synthetic.json"
-CHECKPOINT_DIGEST = "sha256:9fb33d5173a132838e547313624ab65b7707d31326f5004d06134446938bff1b"
+CHECKPOINT_DIGEST = "sha256:320289fde191e079769289dbf331e54717c5691e82f52651a3a52362fff7028e"
 PRINCIPAL = "prn_dddddddddddddddd"
 SERVICE = "svc_eeeeeeeeeeeeeeee"
 
@@ -270,6 +270,7 @@ class ExposureGatewayTests(unittest.TestCase):
 
     def test_privileged_purge_is_in_place_and_preserves_unrelated_authorized_record(self):
         history = self.load(HISTORY)
+        unrelated_content = "Unrelated synthetic record."
         unrelated_grant = copy.deepcopy(history["events"][0])
         unrelated_grant.update({
             "event_id": "evt_7777777777777777",
@@ -278,7 +279,10 @@ class ExposureGatewayTests(unittest.TestCase):
             "not_before": "2026-12-05T12:00:30Z",
             "destination": {"principal_ref": "prn_7777777777777777", "service_ref": "svc_7777777777777777"},
             "purpose_ref": "pur_unrelated_testing",
-            "resource_refs": ["res_ba7cfc0685e07196"],
+            "resource_bindings": [{
+                "resource_ref": "res_ba7cfc0685e07196",
+                "content_digest": gateway.content_digest(unrelated_content),
+            }],
             "nonce": "dW5yZWxhdGVkLXN5bnRoZXRpYy1ncmFudA",
         })
         self.sign_event(unrelated_grant)
@@ -291,12 +295,11 @@ class ExposureGatewayTests(unittest.TestCase):
         checkpoint_digest = self.sign_checkpoint(history)
 
         catalog = self.load(CATALOG)
-        unrelated_content = "Unrelated synthetic record."
         catalog["items"].append({
             "item_ref": "itm_7777777777777777", "kind": "source",
             "content_digest": gateway.content_digest(unrelated_content), "media_type": "text/plain",
             "subject_refs": ["sub_cccccccccccccccc"],
-            "grant_event_refs": [unrelated_grant["event_id"]],
+            "grant_event_refs": ["evt_1111111111111111", unrelated_grant["event_id"]],
             "policy_refs": ["pol_synthetic_only_v0_1"],
             "authorization_context": {
                 "destination": unrelated_grant["destination"],
@@ -438,7 +441,7 @@ class ExposureGatewayTests(unittest.TestCase):
 
         catalog = self.load(CATALOG)
         for item in catalog["items"]:
-            item["grant_event_refs"].append("evt_7777777777777777")
+            item["grant_event_refs"] = ["evt_7777777777777777"]
 
         history, registry, digest = history_with_alternative(authorized=True)
         permitted = purge.plan_purge(

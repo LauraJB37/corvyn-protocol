@@ -49,7 +49,10 @@ def envelope(event):
     return {
         "issuer": event["issuer"]["principal_ref"],
         "subjects": sorted(event["subject_refs"]),
-        "resources": sorted(event["resource_refs"]),
+        "resources": sorted(
+            event["resource_bindings"],
+            key=lambda binding: (binding["resource_ref"], binding["content_digest"]),
+        ),
         "destination": event["destination"],
         "purpose": event["purpose_ref"],
         "scopes": sorted(event["scopes"]),

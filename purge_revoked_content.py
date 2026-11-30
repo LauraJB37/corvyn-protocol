@@ -65,8 +65,18 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
     reasons_by_item = {}
     for item_ref in order:
         item = item_map[item_ref]
-        revoked_candidates = set(item["grant_event_refs"]).intersection(revoked)
-        superseded_candidates = set(item["grant_event_refs"]).intersection(superseded)
+        binding = {
+            "resource_ref": stable_resource_ref(item_ref),
+            "content_digest": item["content_digest"],
+        }
+        revoked_candidates = {
+            event_ref for event_ref in revoked
+            if binding in event_map[event_ref]["resource_bindings"]
+        }
+        superseded_candidates = {
+            event_ref for event_ref in superseded
+            if binding in event_map[event_ref]["resource_bindings"]
+        }
         direct = []
         if revoked_candidates:
             direct.append("GRANT_REVOKED")
@@ -86,6 +96,7 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
             "purpose_ref": context["purpose_ref"], "scope": context["scope"],
             "resources": [{
                 "resource_ref": stable_resource_ref(item_ref),
+                "content_digest": item["content_digest"],
                 "subject_refs": item["subject_refs"], "grant_event_refs": grants,
                 "policy_refs": required_policies,
             }],

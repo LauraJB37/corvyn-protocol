@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
 HISTORY = EXAMPLES / "authorization-history.synthetic.json"
 REGISTRY = EXAMPLES / "authorization-key-registry.synthetic.json"
-EXPECTED_DIGEST = "sha256:9fb33d5173a132838e547313624ab65b7707d31326f5004d06134446938bff1b"
+EXPECTED_DIGEST = "sha256:320289fde191e079769289dbf331e54717c5691e82f52651a3a52362fff7028e"
 
 
 def fixture_key(label):

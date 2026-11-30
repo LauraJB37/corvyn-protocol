@@ -11,6 +11,7 @@
   "resources": [
     {
       "resource_ref": "res_5555555555555555",
+      "content_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
       "subject_refs": ["sub_cccccccccccccccc"],
       "grant_event_refs": ["evt_1111111111111111"],
       "policy_refs": ["pol_synthetic_only_v0_1"]
