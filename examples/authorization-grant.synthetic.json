@@ -1,0 +1,30 @@
+{
+  "format_version": "0.1",
+  "data_policy": { "mode": "synthetic_only" },
+  "event_id": "evt_1111111111111111",
+  "event_type": "grant",
+  "sequence": 1,
+  "issued_at": "2026-11-30T20:30:00Z",
+  "issuer": {
+    "principal_ref": "prn_aaaaaaaaaaaaaaaa",
+    "key_id": "key_bbbbbbbbbbbbbbbb"
+  },
+  "subject_refs": ["sub_cccccccccccccccc"],
+  "destination": {
+    "principal_ref": "prn_dddddddddddddddd",
+    "service_ref": "svc_eeeeeeeeeeeeeeee"
+  },
+  "purpose_ref": "pur_continuity_testing",
+  "scopes": ["retrieve", "evaluate"],
+  "not_before": "2026-11-30T20:30:00Z",
+  "expires_at": "2026-12-31T23:59:59Z",
+  "supersedes_event_id": null,
+  "revokes_event_ids": [],
+  "policy_refs": ["pol_synthetic_only_v0_1"],
+  "nonce": "c3ludGhldGljLWdyYW50LW5vbmNl",
+  "signature": {
+    "algorithm": "Ed25519",
+    "key_id": "key_bbbbbbbbbbbbbbbb",
+    "value": "sQDXKdnR_lGmnm9IauNGE7bOqLy9duI7Wk60qoPU83jAh0f2UIikmTG8DFELcbTgCgyVZR6_OE1I2Xmwk52nAA"
+  }
+}

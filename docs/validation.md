@@ -69,3 +69,19 @@ Semantic integrity: NOT RUN
 ```
 
 Paths are JSON Pointers into the input, with zero-based array indexes. Reports are deliberately limited to locations, issue codes and constraint descriptions, without printing supplied field values.
+
+## Signed authorization-event verification
+
+Phase one adds a separate verifier for synthetic grant and revocation evidence:
+
+```sh
+python verify_authorization_event.py \
+  examples/authorization-grant.synthetic.json \
+  examples/authorization-key-registry.synthetic.json
+```
+
+It validates both documents, looks up the issuer key only in the independently supplied registry, checks bounded event and key semantics, canonicalizes the event without its signature using RFC 8785, and verifies its Ed25519 signature. The signed revocation fixture also passes. The tampered fixture changes a signed purpose while retaining the original signature and must fail with `INVALID_SIGNATURE`.
+
+The authorization verifier uses the same `0`, `1` and `2` exit-code meanings as the carry-set validator. Reports do not echo supplied identifiers or field values.
+
+A verification pass establishes integrity for one synthetic event under the supplied synthetic trust registry. It does not evaluate an event history, prevent replay, establish the issuer's real authority, or decide whether a current disclosure is permitted. Issue #3 remains the controlling safety boundary.

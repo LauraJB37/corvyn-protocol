@@ -33,6 +33,8 @@ Corvyn is at **v0.1, foundation stage**. The initial work defines principles, a 
 
 **Safety boundary:** v0.1 accepts synthetic data only. Its consent and revocation architecture is not yet enforceable enough for real personal, private, intimate or identifying records.
 
+The phase-one authorization foundation defines and verifies synthetic Ed25519-signed grant and revocation events. It proves event integrity against an independently supplied synthetic key registry; it does not yet compute a current authorization decision. See [Decision 0003](docs/decisions/0003-signed-authorization-events.md) and issue #3 for the remaining hard boundary.
+
 ## Validate a synthetic carry set
 
 The reference validator runs locally with Python 3.10+ and `jsonschema`. No model API, account or network connection is needed to validate once the dependency is installed.
