@@ -85,3 +85,18 @@ It validates both documents, looks up the issuer key only in the independently s
 The authorization verifier uses the same `0`, `1` and `2` exit-code meanings as the carry-set validator. Reports do not echo supplied identifiers or field values.
 
 A verification pass establishes integrity for one synthetic event under the supplied synthetic trust registry. It does not evaluate an event history, prevent replay, establish the issuer's real authority, or decide whether a current disclosure is permitted. Issue #3 remains the controlling safety boundary.
+
+## Authorization-history checkpoints
+
+A decision engine must not infer completeness from a collection of individually valid events. Verify the signed history snapshot against a checkpoint digest obtained through trusted configuration:
+
+```sh
+python verify_authorization_history.py \
+  examples/authorization-history.synthetic.json \
+  examples/authorization-key-registry.synthetic.json \
+  --expected-checkpoint-digest "$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)"
+```
+
+The verifier binds the exact ordered events to a separately signed checkpoint, enforces separate event and checkpoint key roles, rejects duplicate identifiers, nonces and issuer sequences, and validates event lineage. A stale but otherwise valid checkpoint fails when it does not match the independently expected digest.
+
+Passing this check proves snapshot integrity and expected freshness for synthetic test material. It still does not authorize an action. The next layer may compute a decision only from a history that passes this gate.

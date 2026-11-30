@@ -93,6 +93,8 @@ def verify_event(event, registry):
         issues.append(Issue("PRINCIPAL_KEY_MISMATCH", "/issuer/principal_ref", "Issuer principal does not own the trusted key."))
     if key["status"] != "active":
         issues.append(Issue("REVOKED_KEY", "/issuer/key_id", "Issuer key is revoked."))
+    if "authorization_event" not in key["usages"]:
+        issues.append(Issue("KEY_USAGE_NOT_ALLOWED", "/issuer/key_id", "Issuer key is not authorized to sign events."))
 
     issued_at = parse_instant(event["issued_at"])
     not_before = parse_instant(event["not_before"])

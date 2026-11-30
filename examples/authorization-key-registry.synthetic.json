@@ -7,6 +7,17 @@
       "principal_ref": "prn_aaaaaaaaaaaaaaaa",
       "algorithm": "Ed25519",
       "public_key": "1hZtzyjPlpyu5OdVB6UTFG23SiYFI6ZMwKbb5FkPHmQ",
+      "usages": ["authorization_event"],
+      "status": "active",
+      "not_before": "2026-11-01T00:00:00Z",
+      "expires_at": "2027-01-01T00:00:00Z"
+    },
+    {
+      "key_id": "key_ffffffffffffffff",
+      "principal_ref": "prn_9999999999999999",
+      "algorithm": "Ed25519",
+      "public_key": "epSxFgSQlxzQNtSRhZwAbNhpLoReZLFMtM2toDbeF5U",
+      "usages": ["history_checkpoint"],
       "status": "active",
       "not_before": "2026-11-01T00:00:00Z",
       "expires_at": "2027-01-01T00:00:00Z"
