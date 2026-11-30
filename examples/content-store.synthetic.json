@@ -1,6 +1,7 @@
 {
   "format_version": "0.1",
   "data_policy": { "mode": "synthetic_only" },
+  "generation": 1,
   "items": [
     {
       "item_ref": "itm_1111111111111111",

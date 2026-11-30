@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,7 +32,8 @@ LIMITATIONS = [
 
 def event_matches_resource(event, request, resource):
     return (
-        set(event["subject_refs"]).issubset(resource["subject_refs"])
+        resource["resource_ref"] in event["resource_refs"]
+        and set(event["subject_refs"]).issubset(resource["subject_refs"])
         and event["destination"] == request["destination"]
         and event["purpose_ref"] == request["purpose_ref"]
         and request["scope"] in event["scopes"]
@@ -170,10 +172,21 @@ def validate_decision(result):
 
 
 def write_result(path, result):
-    if path.exists():
-        raise ValueError("Output already exists.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    try:
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except FileExistsError as error:
+        raise ValueError("Output already exists.") from error
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+        json.dump(result, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    directory_descriptor = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory_descriptor)
+    finally:
+        os.close(directory_descriptor)
 
 
 def main(argv=None):

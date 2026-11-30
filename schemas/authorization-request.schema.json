@@ -29,6 +29,7 @@
     "resources": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 100,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -38,18 +39,21 @@
           "subject_refs": {
             "type": "array",
             "minItems": 1,
+            "maxItems": 100,
             "uniqueItems": true,
             "items": { "$ref": "#/$defs/subject_ref" }
           },
           "grant_event_refs": {
             "type": "array",
             "minItems": 1,
+            "maxItems": 100,
             "uniqueItems": true,
             "items": { "$ref": "#/$defs/event_ref" }
           },
           "policy_refs": {
             "type": "array",
             "minItems": 1,
+            "maxItems": 100,
             "uniqueItems": true,
             "items": { "$ref": "#/$defs/policy_ref" }
           }

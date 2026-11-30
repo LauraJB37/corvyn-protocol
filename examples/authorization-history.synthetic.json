@@ -15,6 +15,7 @@
         "key_id": "key_bbbbbbbbbbbbbbbb"
       },
       "subject_refs": ["sub_cccccccccccccccc"],
+      "resource_refs": ["res_4ca8b7f5e15fd673", "res_5555555555555555", "res_fbf940e711768b54"],
       "destination": {
         "principal_ref": "prn_dddddddddddddddd",
         "service_ref": "svc_eeeeeeeeeeeeeeee"
@@ -30,7 +31,7 @@
       "signature": {
         "algorithm": "Ed25519",
         "key_id": "key_bbbbbbbbbbbbbbbb",
-        "value": "sQDXKdnR_lGmnm9IauNGE7bOqLy9duI7Wk60qoPU83jAh0f2UIikmTG8DFELcbTgCgyVZR6_OE1I2Xmwk52nAA"
+        "value": "FPXaUdGM49wv4I2ij8qsY6e6YwnD-oozU3Y3ieEiuUD3hDnP7omlTJLRc2NGJHIfWxLzhP1g2tIkuy-oZpU0Dg"
       }
     },
     {
@@ -45,6 +46,7 @@
         "key_id": "key_bbbbbbbbbbbbbbbb"
       },
       "subject_refs": ["sub_cccccccccccccccc"],
+      "resource_refs": ["res_4ca8b7f5e15fd673", "res_5555555555555555", "res_fbf940e711768b54"],
       "destination": {
         "principal_ref": "prn_dddddddddddddddd",
         "service_ref": "svc_eeeeeeeeeeeeeeee"
@@ -60,7 +62,7 @@
       "signature": {
         "algorithm": "Ed25519",
         "key_id": "key_bbbbbbbbbbbbbbbb",
-        "value": "XnRweemirBjBGva1dUCKgfL1OzbitA9GZuhbLcxUrKaiPbDlrOta9fRlWxI_vNTOMsLQLNZoGGXOrzs-AaVYCg"
+        "value": "lzdiZYO5MW7WgZzeXbqhY19ntzjmlbJcYPMJKIRW3YfDWq7SL2r4N7FFtpdufRh-Quz3dB8wNt0cAl8tb__lAA"
       }
     }
   ],
@@ -73,11 +75,11 @@
     "event_refs": [
       {
         "event_id": "evt_1111111111111111",
-        "event_digest": "sha256:d53f7d9d84b2e6b7f10b9af425d835e2ca5e1f0affbb7403208eb99c584fc94a"
+        "event_digest": "sha256:debeddf106f0ce3a7513d62dc76dade7228f3c97afd74725762912feef24509c"
       },
       {
         "event_id": "evt_2222222222222222",
-        "event_digest": "sha256:ebf0c37fd9b9cb602c53c717a08486ea76e916beec1ab2c2f9a228610938c437"
+        "event_digest": "sha256:138a28681618f7fb1517ffe7d98d2553374f4db2ced4e5ce8477dcf92fd6c28d"
       }
     ],
     "previous_checkpoint_digest": null,
@@ -88,7 +90,7 @@
     "signature": {
       "algorithm": "Ed25519",
       "key_id": "key_ffffffffffffffff",
-      "value": "zG9i5jR7JWFSklqLEb9kdy0LKdYCp1mpDUhKvOjUuGWZzWWHmsh7ugwHpD5p2FbA_wVg_zDQG156nrldHxjyAg"
+      "value": "331DRZ23MBqfGnoUTGTPkkqKOg-CsBZz9_my9qVBiMyTuoH72wY_W7zTUx1y9oT6y3yAYnVexMGIfXtmG5OODg"
     }
   }
 }

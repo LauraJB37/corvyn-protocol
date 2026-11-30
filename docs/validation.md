@@ -125,7 +125,7 @@ Every resource must cite candidate grant-event references and match exact subjec
 
 `enforce_exposure.py` is the synthetic reference enforcement adapter. It checks a separately pinned catalogue digest, authenticated destination, current signed authorization history, per-subject authority, content digests, derivation lineage and a persistent nonce claim before emitting any content.
 
-The checked-in example uses the current revoked history, so it denies exposure and writes a synthetic purged-store copy:
+The checked-in example uses the current revoked history, so it denies exposure without changing the content store:
 
 ```sh
 python enforce_exposure.py \
@@ -134,16 +134,32 @@ python enforce_exposure.py \
   examples/content-store.synthetic.json \
   examples/authorization-history.synthetic.json \
   examples/authorization-key-registry.synthetic.json \
-  --expected-catalog-digest "sha256:7db34c99376a74ba693db11a2a8a3f162b600f4900c7c0ffcb882f5f9490e946" \
+  --expected-catalog-digest "sha256:9948cccdd7efc526a3d43b22a816f72831c064b596c3ff591e7b79cc4c46e96c" \
   --expected-checkpoint-digest "$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)" \
   --evaluation-time "2026-12-05T12:01:30Z" \
   --authenticated-principal-ref "prn_dddddddddddddddd" \
   --authenticated-service-ref "svc_eeeeeeeeeeeeeeee" \
   --max-checkpoint-age-seconds 120 \
-  --replay-store .local/replay-claims \
-  --purged-store-output .local/purged-store.json
+  --replay-store .local/replay-claims
 ```
 
-A permitted packet labels every imported item `untrusted_data` and sets `action_authority` to `false`. A denied atomic batch contains no content. Revocation marks the affected item and every catalogued descendant for purge, including summaries, caches, reports and exports.
+A permitted packet labels every imported item `untrusted_data` and sets `action_authority` to `false`. A denied atomic batch contains no content and cannot request or produce deletion.
+
+Revocation maintenance is a separate privileged command. It updates the authoritative synthetic store in place rather than writing another plaintext copy:
+
+```sh
+python purge_revoked_content.py \
+  examples/resource-catalog.synthetic.json \
+  .local/content-store.synthetic.json \
+  examples/authorization-history.synthetic.json \
+  examples/authorization-key-registry.synthetic.json \
+  --expected-catalog-digest "sha256:9948cccdd7efc526a3d43b22a816f72831c064b596c3ff591e7b79cc4c46e96c" \
+  --expected-checkpoint-digest "$(tr -d '\n' < examples/authorization-history-checkpoint.synthetic.sha256)" \
+  --evaluation-time "2026-12-05T12:01:30Z" \
+  --max-checkpoint-age-seconds 120 \
+  --confirm-synthetic-in-place-purge
+```
+
+Only effective revocation or supersession can start this purge. It follows catalogue lineage through summaries, caches, reports and exports while preserving unrelated records under other valid authorization contexts.
 
 The filesystem nonce store demonstrates durable replay rejection for one host. Distributed implementations need a transactional shared uniqueness constraint. See [Deletion and revocation limits](deletion-limits.md) before making any deletion claim.

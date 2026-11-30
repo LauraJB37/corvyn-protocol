@@ -8,7 +8,7 @@ Accepted for the synthetic-only v0.1 reference gateway. This is not approval for
 
 All content passes through an external gateway before it can enter a model context. The gateway receives authenticated destination identity, trusted catalogue and history digests, bounded time and a persistent replay store from outside the request.
 
-The trusted catalogue binds each item to its content digest, represented subjects, candidate grants, policies, derivation parents and artefact kind. Source, summary, cache, report and export items use the same gate.
+The trusted catalogue binds each item to its content digest, represented subjects, candidate grants, authorization context, policies, derivation parents and artefact kind. Every signed grant also names the opaque resource references it can authorize, so a catalogue cannot repurpose a valid grant for another item. Source, summary, cache, report and export items use the same gate. Derived items cannot omit their parent lineage.
 
 Every subject must be covered by an active grant signed by a catalogue-authorised principal. Independent grants may jointly cover a multi-person record; incomplete coverage denies the item. Protective defaults require:
 
@@ -26,14 +26,16 @@ Imported content is always catalogued as `untrusted` and `data_only`. A permitte
 
 ## Revocation and deletion
 
-When an item becomes unauthorised, every transitive descendant is included in the purge plan regardless of whether it is labelled source, summary, cache, report or export. Applying the plan removes plaintext from the active synthetic store and retains only item reference, prior content digest, deletion time and bounded reason codes.
+Exposure denial never grants deletion authority. A separate privileged maintenance command evaluates every item under its own catalogue-bound authorization context. Only an effective revocation or supersession triggers deletion; every transitive descendant is then included regardless of whether it is labelled source, summary, cache, report or export.
+
+The maintenance command atomically replaces the authoritative synthetic store generation in place. It removes active plaintext and retains only item reference, prior content digest, deletion time and enumerated reason codes. Unrelated records under another valid destination or purpose remain active. Restored content cannot coexist with its tombstone; reauthorization requires an explicit new item identity and ingestion decision.
 
 The digest is not anonymous. Tombstones remain sensitive metadata and must receive access control and retention limits.
 
 ## Replay
 
-The CLI claims a hash of each permitted request nonce using an exclusive filesystem create immediately before releasing content. Concurrent reuse is denied and the losing process discards its computed permit. Invalid or denied requests cannot squat on a future nonce. A distributed deployment requires an equivalent transactional, durable uniqueness constraint.
+The content-free evaluator can compute a permit but cannot return plaintext. The only release entry point claims a hash of each permitted request nonce using an exclusive filesystem create immediately before attaching content. The claim and its directory are fsynced, the directory must be owned and non-writable by other users, concurrent reuse is denied, and the losing process discards its permit. A crash after claim is fail-safe: it may deny a retry but cannot duplicate release. A distributed deployment requires an equivalent transactional, durable uniqueness constraint.
 
 ## Limits
 
-Protocol deletion cannot erase provider backups, copies held by recipients, screenshots, logs outside the implementation or effects already learned by a model. The gateway stops new protocol-mediated exposure and produces an auditable purge plan; it must never describe that as universal erasure.
+Protocol deletion cannot erase provider backups, copies held by recipients, screenshots, logs outside the implementation or effects already learned by a model. The gateway stops new protocol-mediated exposure; the separate privileged maintenance command performs and receipts an in-scope purge. Neither may describe that as universal erasure.

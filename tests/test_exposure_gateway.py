@@ -10,8 +10,10 @@ from pathlib import Path
 
 import rfc8785
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 import enforce_exposure as gateway
+import purge_revoked_content as purge
 import verify_authorization_history as history_verifier
 
 
@@ -22,7 +24,7 @@ CATALOG = EXAMPLES / "resource-catalog.synthetic.json"
 STORE = EXAMPLES / "content-store.synthetic.json"
 HISTORY = EXAMPLES / "authorization-history.synthetic.json"
 REGISTRY = EXAMPLES / "authorization-key-registry.synthetic.json"
-CHECKPOINT_DIGEST = "sha256:4b95e5d787afcbf8c540ed1a602800fe9ac67709763c14c4f2cfd151ca0fbb08"
+CHECKPOINT_DIGEST = "sha256:9fb33d5173a132838e547313624ab65b7707d31326f5004d06134446938bff1b"
 PRINCIPAL = "prn_dddddddddddddddd"
 SERVICE = "svc_eeeeeeeeeeeeeeee"
 
@@ -60,23 +62,31 @@ class ExposureGatewayTests(unittest.TestCase):
 
     def run_gateway(self, request=None, catalog=None, store=None, history=None, checkpoint_digest=None,
                     evaluation_time="2026-11-30T20:31:30Z", principal=PRINCIPAL, service=SERVICE,
-                    replayed=False, catalog_digest=None):
+                    replayed=False, catalog_digest=None, registry=None):
         request = request or self.load(REQUEST)
         catalog = catalog or self.load(CATALOG)
         store = store or self.load(STORE)
         if history is None:
             history, default_digest = self.grant_only_history()
             checkpoint_digest = checkpoint_digest or default_digest
-        return gateway.enforce(
-            request, catalog, store, history, self.load(REGISTRY),
+        registry = registry or self.load(REGISTRY)
+        arguments = dict(
             expected_catalog_digest=catalog_digest or history_verifier.digest_value(catalog),
             expected_checkpoint_digest=checkpoint_digest,
             evaluation_time=evaluation_time,
             authenticated_principal_ref=principal,
             authenticated_service_ref=service,
             max_checkpoint_age_seconds=120,
-            replayed=replayed,
         )
+        if replayed:
+            return gateway.evaluate_exposure(
+                request, catalog, store, history, registry, replayed=True, **arguments
+            )
+        with tempfile.TemporaryDirectory() as temporary:
+            return gateway.release_exposure(
+                request, catalog, store, history, registry,
+                replay_store=Path(temporary) / "claims", **arguments
+            )
 
     def test_authorized_items_are_wrapped_as_inert_untrusted_data(self):
         result = self.run_gateway()
@@ -95,13 +105,6 @@ class ExposureGatewayTests(unittest.TestCase):
         self.assertEqual(result["decision"], "deny")
         self.assertEqual(result["exposure_items"], [])
         self.assertIn("GRANT_REVOKED", result["reason_codes"])
-        self.assertEqual(result["purge_refs"], ["itm_1111111111111111", "itm_2222222222222222"])
-
-        purged = gateway.apply_purge(self.load(STORE), self.load(CATALOG), result, "2026-12-05T12:01:30Z")
-        self.assertEqual(purged["items"], [])
-        self.assertEqual(len(purged["tombstones"]), 2)
-        self.assertNotIn("content", purged["tombstones"][0])
-        self.assertNotIn("Synthetic", json.dumps(purged["tombstones"]))
 
     def test_one_bad_item_denies_atomic_exposure(self):
         store = self.load(STORE)
@@ -125,7 +128,9 @@ class ExposureGatewayTests(unittest.TestCase):
 
     def test_lineage_cycles_unknown_subjects_and_missing_content_fail_closed(self):
         catalog = self.load(CATALOG)
+        catalog["items"][0]["kind"] = "summary"
         catalog["items"][0]["parent_item_refs"] = ["itm_2222222222222222"]
+        catalog["items"][1]["parent_item_refs"] = ["itm_1111111111111111"]
         cycle = self.run_gateway(catalog=catalog)
         self.assertEqual(cycle["reason_codes"], ["LINEAGE_CYCLE"])
 
@@ -139,6 +144,16 @@ class ExposureGatewayTests(unittest.TestCase):
         missing = self.run_gateway(store=store)
         self.assertEqual(missing["decision"], "deny")
         self.assertIn("CONTENT_MISSING", missing["reason_codes"])
+
+        store = self.load(STORE)
+        store["tombstones"].append({
+            "item_ref": "itm_1111111111111111",
+            "content_digest": self.load(CATALOG)["items"][0]["content_digest"],
+            "deleted_at": "2026-11-30T20:31:00Z",
+            "reason_codes": ["GRANT_REVOKED"],
+        })
+        conflict = self.run_gateway(store=store)
+        self.assertEqual(conflict["reason_codes"], ["ACTIVE_TOMBSTONE_CONFLICT"])
 
     def test_protective_defaults_deny_without_correct_authority(self):
         catalog = self.load(CATALOG)
@@ -156,15 +171,19 @@ class ExposureGatewayTests(unittest.TestCase):
     def test_independent_grants_can_cover_a_multi_person_record(self):
         history, _ = self.grant_only_history()
         second = copy.deepcopy(history["events"][0])
+        second_key = fixture_key(b"corvyn synthetic second subject key v0.1")
         second.update({
             "event_id": "evt_7777777777777777",
-            "sequence": 2,
+            "sequence": 1,
             "issued_at": "2026-11-30T20:30:30Z",
             "not_before": "2026-11-30T20:30:30Z",
             "subject_refs": ["sub_7777777777777777"],
+            "issuer": {"principal_ref": "prn_7777777777777777", "key_id": "key_7777777777777777"},
             "nonce": "c3ludGhldGljLXNlY29uZC1ncmFudA",
         })
-        self.sign_event(second)
+        second["signature"]["key_id"] = "key_7777777777777777"
+        payload = {name: value for name, value in second.items() if name != "signature"}
+        second["signature"]["value"] = encode(second_key.sign(rfc8785.dumps(payload)))
         history["events"].append(second)
         history["checkpoint"]["event_count"] = 2
         history["checkpoint"]["event_refs"].append({
@@ -177,18 +196,103 @@ class ExposureGatewayTests(unittest.TestCase):
         catalog["subjects"].append({
             "subject_ref": "sub_7777777777777777",
             "protection_status": "adult",
-            "authorities": [{"principal_ref": "prn_aaaaaaaaaaaaaaaa", "role": "self"}],
+            "authorities": [{"principal_ref": "prn_7777777777777777", "role": "self"}],
             "required_policy_refs": ["pol_synthetic_only_v0_1"],
         })
         for item in catalog["items"]:
             item["subject_refs"].append("sub_7777777777777777")
             item["grant_event_refs"].append(second["event_id"])
-        result = self.run_gateway(catalog=catalog, history=history, checkpoint_digest=digest)
+        registry = self.load(REGISTRY)
+        registry["keys"].append({
+            "key_id": "key_7777777777777777", "principal_ref": "prn_7777777777777777",
+            "algorithm": "Ed25519",
+            "public_key": encode(second_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)),
+            "usages": ["authorization_event"], "status": "active",
+            "not_before": "2026-11-01T00:00:00Z", "expires_at": "2027-01-01T00:00:00Z",
+        })
+        result = self.run_gateway(catalog=catalog, history=history, checkpoint_digest=digest, registry=registry)
         self.assertEqual(result["decision"], "permit")
         self.assertEqual(
             result["item_results"][0]["matched_grant_event_ids"],
             ["evt_1111111111111111", "evt_7777777777777777"],
         )
+
+    def test_decision_callable_never_returns_plaintext_without_nonce_claim(self):
+        history, digest = self.grant_only_history()
+        catalog = self.load(CATALOG)
+        result = gateway.evaluate_exposure(
+            self.load(REQUEST), catalog, self.load(STORE), history, self.load(REGISTRY),
+            expected_catalog_digest=history_verifier.digest_value(catalog),
+            expected_checkpoint_digest=digest,
+            evaluation_time="2026-11-30T20:31:30Z",
+            authenticated_principal_ref=PRINCIPAL,
+            authenticated_service_ref=SERVICE,
+            max_checkpoint_age_seconds=120,
+        )
+        self.assertEqual(result["decision"], "permit")
+        self.assertEqual(result["exposure_items"], [])
+
+    def test_item_authorization_context_must_match_request(self):
+        request = self.load(REQUEST)
+        request["purpose_ref"] = "pur_other_testing"
+        result = self.run_gateway(request=request)
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("ITEM_CONTEXT_MISMATCH", result["reason_codes"])
+
+    def test_privileged_purge_is_in_place_and_preserves_unrelated_authorized_record(self):
+        history = self.load(HISTORY)
+        unrelated_grant = copy.deepcopy(history["events"][0])
+        unrelated_grant.update({
+            "event_id": "evt_7777777777777777",
+            "sequence": 3,
+            "issued_at": "2026-12-05T12:00:30Z",
+            "not_before": "2026-12-05T12:00:30Z",
+            "destination": {"principal_ref": "prn_7777777777777777", "service_ref": "svc_7777777777777777"},
+            "purpose_ref": "pur_unrelated_testing",
+            "resource_refs": ["res_ba7cfc0685e07196"],
+            "nonce": "dW5yZWxhdGVkLXN5bnRoZXRpYy1ncmFudA",
+        })
+        self.sign_event(unrelated_grant)
+        history["events"].append(unrelated_grant)
+        history["checkpoint"]["event_count"] = 3
+        history["checkpoint"]["event_refs"].append({
+            "event_id": unrelated_grant["event_id"],
+            "event_digest": history_verifier.digest_value(unrelated_grant),
+        })
+        checkpoint_digest = self.sign_checkpoint(history)
+
+        catalog = self.load(CATALOG)
+        unrelated_content = "Unrelated synthetic record."
+        catalog["items"].append({
+            "item_ref": "itm_7777777777777777", "kind": "source",
+            "content_digest": gateway.content_digest(unrelated_content), "media_type": "text/plain",
+            "subject_refs": ["sub_cccccccccccccccc"],
+            "grant_event_refs": [unrelated_grant["event_id"]],
+            "policy_refs": ["pol_synthetic_only_v0_1"],
+            "authorization_context": {
+                "destination": unrelated_grant["destination"],
+                "purpose_ref": unrelated_grant["purpose_ref"], "scope": "retrieve",
+            },
+            "parent_item_refs": [], "import_trust": "untrusted", "instruction_boundary": "data_only",
+        })
+        store = self.load(STORE)
+        store["items"].append({"item_ref": "itm_7777777777777777", "content": unrelated_content})
+        with tempfile.TemporaryDirectory() as temporary:
+            store_path = Path(temporary) / "store.json"
+            store_path.write_text(json.dumps(store), encoding="utf-8")
+            result = purge.purge_store_in_place(
+                store_path, catalog, history, self.load(REGISTRY),
+                expected_catalog_digest=history_verifier.digest_value(catalog),
+                expected_checkpoint_digest=checkpoint_digest,
+                evaluation_time="2026-12-05T12:01:30Z",
+                max_checkpoint_age_seconds=120,
+            )
+            updated = json.loads(store_path.read_text(encoding="utf-8"))
+        self.assertEqual(result["generation_before"], 1)
+        self.assertEqual(result["generation_after"], 2)
+        self.assertEqual([item["item_ref"] for item in updated["items"]], ["itm_7777777777777777"])
+        self.assertEqual(len(updated["tombstones"]), 2)
+        self.assertNotIn("Synthetic", json.dumps(updated["tombstones"]))
 
     def test_cli_claims_nonce_and_second_attempt_is_replay(self):
         catalog = self.load(CATALOG)

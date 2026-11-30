@@ -10,6 +10,7 @@
     "key_id": "key_bbbbbbbbbbbbbbbb"
   },
   "subject_refs": ["sub_cccccccccccccccc"],
+  "resource_refs": ["res_4ca8b7f5e15fd673", "res_5555555555555555", "res_fbf940e711768b54"],
   "destination": {
     "principal_ref": "prn_dddddddddddddddd",
     "service_ref": "svc_eeeeeeeeeeeeeeee"
@@ -25,6 +26,6 @@
   "signature": {
     "algorithm": "Ed25519",
     "key_id": "key_bbbbbbbbbbbbbbbb",
-    "value": "sQDXKdnR_lGmnm9IauNGE7bOqLy9duI7Wk60qoPU83jAh0f2UIikmTG8DFELcbTgCgyVZR6_OE1I2Xmwk52nAA"
+    "value": "FPXaUdGM49wv4I2ij8qsY6e6YwnD-oozU3Y3ieEiuUD3hDnP7omlTJLRc2NGJHIfWxLzhP1g2tIkuy-oZpU0Dg"
   }
 }
