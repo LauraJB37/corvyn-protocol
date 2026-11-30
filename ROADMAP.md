@@ -16,6 +16,8 @@
 - [x] Provider-neutral wake protocol
 - [x] Never Remember conformance suite
 - [ ] Blind successor test harness
+  - [x] Synthetic manual pilot packet separation and categorical review validation
+  - [ ] Isolated adapter execution, held-out variants and separately blinded review packets
 - [ ] Drift report format
 - [ ] Predecessor, successor, human and independent-review roles
 

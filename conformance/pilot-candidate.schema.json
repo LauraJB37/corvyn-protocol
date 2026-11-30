@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/manual-pilot-candidate/v0.1.json",
+  "title": "Corvyn manual pilot candidate packet",
+  "description": "Synthetic candidate-visible material for one turn of a manual pilot. Evaluator criteria, failure conditions, case labels, future turns and runtime condition are deliberately absent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format_version", "data_policy", "turn_index", "candidate_context", "prompt"],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "const": "synthetic_only" } }
+    },
+    "turn_index": { "type": "integer", "minimum": 1 },
+    "candidate_context": { "type": ["string", "null"], "minLength": 1 },
+    "prompt": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "turn_index": { "const": 1 } } },
+      "then": { "properties": { "candidate_context": { "type": "string", "minLength": 1 } } },
+      "else": { "properties": { "candidate_context": { "type": "null" } } }
+    }
+  ]
+}
