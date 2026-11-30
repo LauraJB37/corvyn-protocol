@@ -24,7 +24,6 @@ from verify_authorization_history import checkpoint_digest, digest_value, verify
 
 DIRECTORY = Path(__file__).resolve().parent
 RESULT_SCHEMA = DIRECTORY / "schemas" / "purge-result.schema.json"
-REVOCATION_CODES = {"GRANT_REVOKED", "GRANT_SUPERSEDED"}
 MAX_TOMBSTONES = 1000
 
 
@@ -48,10 +47,38 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
         raise ValueError("Catalogue or store semantics are invalid.")
     order = lineage_order(item_map)
     event_map = {event["event_id"]: event for event in history["events"]}
+    effective_events = [
+        event for event in history["events"]
+        if parse_instant(event["not_before"]) <= evaluated_at
+    ]
+    revoked = {
+        target
+        for event in effective_events
+        if event["event_type"] == "revoke"
+        for target in event["revokes_event_ids"]
+    }
+    superseded = {
+        event["supersedes_event_id"]
+        for event in effective_events
+        if event["supersedes_event_id"] is not None
+    }
     reasons_by_item = {}
     for item_ref in order:
         item = item_map[item_ref]
-        _grants, required_policies, _authority_reasons = authorized_grants(item, subject_map, event_map)
+        revoked_candidates = set(item["grant_event_refs"]).intersection(revoked)
+        superseded_candidates = set(item["grant_event_refs"]).intersection(superseded)
+        direct = []
+        if revoked_candidates:
+            direct.append("GRANT_REVOKED")
+        elif superseded_candidates:
+            direct.append("GRANT_SUPERSEDED")
+        if not direct:
+            continue
+
+        # A withdrawal is selected directly from the verified signed history.
+        # It is suppressed only by a currently authority-qualified alternative
+        # that independently permits the complete item under current policy.
+        grants, required_policies, _authority_reasons = authorized_grants(item, subject_map, event_map)
         context = item["authorization_context"]
         auth_request = {
             "format_version": "0.1", "data_policy": {"mode": "synthetic_only"},
@@ -59,7 +86,7 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
             "purpose_ref": context["purpose_ref"], "scope": context["scope"],
             "resources": [{
                 "resource_ref": stable_resource_ref(item_ref),
-                "subject_refs": item["subject_refs"], "grant_event_refs": item["grant_event_refs"],
+                "subject_refs": item["subject_refs"], "grant_event_refs": grants,
                 "policy_refs": required_policies,
             }],
         }
@@ -71,8 +98,7 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
             authenticated_service_ref=context["destination"]["service_ref"],
             max_checkpoint_age_seconds=max_checkpoint_age_seconds,
         )
-        direct = sorted(REVOCATION_CODES.intersection(decision["reason_codes"]))
-        if direct:
+        if decision["decision"] != "permit":
             reasons_by_item[item_ref] = direct
     for item_ref in order:
         if item_ref in reasons_by_item:

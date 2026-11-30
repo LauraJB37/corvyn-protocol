@@ -26,7 +26,7 @@ Imported content is always catalogued as `untrusted` and `data_only`. A permitte
 
 ## Revocation and deletion
 
-Exposure denial never grants deletion authority. A separate privileged maintenance command evaluates every item under its own catalogue-bound authorization context. Only an effective revocation or supersession triggers deletion; every transitive descendant is then included regardless of whether it is labelled source, summary, cache, report or export.
+Exposure denial never grants deletion authority. A separate privileged maintenance command selects effective revocations and supersessions directly from the verified signed history. A withdrawn item survives only when a different, currently authority-qualified grant independently permits the complete item under current policy. Every transitive descendant of an item selected for deletion is then included regardless of whether it is labelled source, summary, cache, report or export.
 
 The maintenance command atomically replaces the authoritative synthetic store generation in place. It removes active plaintext and retains only item reference, prior content digest, deletion time and enumerated reason codes. Unrelated records under another valid destination or purpose remain active. Restored content cannot coexist with its tombstone; reauthorization requires an explicit new item identity and ingestion decision.
 

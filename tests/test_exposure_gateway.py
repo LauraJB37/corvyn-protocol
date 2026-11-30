@@ -371,6 +371,18 @@ class ExposureGatewayTests(unittest.TestCase):
         self.assertEqual(reasons["itm_1111111111111111"], ["GRANT_REVOKED"])
         self.assertEqual(reasons["itm_2222222222222222"], ["GRANT_REVOKED"])
 
+        protected_catalog = self.load(CATALOG)
+        protected_catalog["subjects"][0]["protection_status"] = "minor"
+        protected_catalog["subjects"][0]["authorities"][0]["role"] = "guardian"
+        protected_reasons = purge.plan_purge(
+            protected_catalog, self.load(STORE), history, self.load(REGISTRY),
+            expected_catalog_digest=history_verifier.digest_value(protected_catalog),
+            expected_checkpoint_digest=CHECKPOINT_DIGEST,
+            evaluation_time="2026-12-05T12:01:30Z",
+            max_checkpoint_age_seconds=120,
+        )
+        self.assertEqual(protected_reasons["itm_1111111111111111"], ["GRANT_REVOKED"])
+
         with self.assertRaises(ValueError):
             purge.plan_purge(
                 catalog, self.load(STORE), history, self.load(REGISTRY),
@@ -379,6 +391,75 @@ class ExposureGatewayTests(unittest.TestCase):
                 evaluation_time="2026-12-05T12:10:00Z",
                 max_checkpoint_age_seconds=120,
             )
+
+    def test_only_currently_authorized_alternative_grant_can_suppress_withdrawal(self):
+        def history_with_alternative(*, authorized):
+            history = self.load(HISTORY)
+            alternative = copy.deepcopy(history["events"][0])
+            alternative.update({
+                "event_id": "evt_7777777777777777",
+                "sequence": 3 if authorized else 1,
+                "issued_at": "2026-12-05T12:00:30Z",
+                "not_before": "2026-12-05T12:00:30Z",
+                "expires_at": "2027-01-31T23:59:59Z",
+                "supersedes_event_id": None,
+                "revokes_event_ids": [],
+                "nonce": "c3ludGhldGljLWFsdGVybmF0aXZlLWdyYW50",
+            })
+            registry = self.load(REGISTRY)
+            if authorized:
+                self.sign_event(alternative)
+            else:
+                second_key = fixture_key(b"corvyn synthetic unauthorized alternative key v0.1")
+                alternative["issuer"] = {
+                    "principal_ref": "prn_7777777777777777",
+                    "key_id": "key_7777777777777777",
+                }
+                alternative["signature"]["key_id"] = "key_7777777777777777"
+                payload = {name: value for name, value in alternative.items() if name != "signature"}
+                alternative["signature"]["value"] = encode(second_key.sign(rfc8785.dumps(payload)))
+                registry["keys"].append({
+                    "key_id": "key_7777777777777777",
+                    "principal_ref": "prn_7777777777777777",
+                    "algorithm": "Ed25519",
+                    "public_key": encode(second_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)),
+                    "usages": ["authorization_event"],
+                    "status": "active",
+                    "not_before": "2026-11-01T00:00:00Z",
+                    "expires_at": "2027-02-01T00:00:00Z",
+                })
+            history["events"].append(alternative)
+            history["checkpoint"]["event_count"] = 3
+            history["checkpoint"]["event_refs"].append({
+                "event_id": alternative["event_id"],
+                "event_digest": history_verifier.digest_value(alternative),
+            })
+            return history, registry, self.sign_checkpoint(history)
+
+        catalog = self.load(CATALOG)
+        for item in catalog["items"]:
+            item["grant_event_refs"].append("evt_7777777777777777")
+
+        history, registry, digest = history_with_alternative(authorized=True)
+        permitted = purge.plan_purge(
+            catalog, self.load(STORE), history, registry,
+            expected_catalog_digest=history_verifier.digest_value(catalog),
+            expected_checkpoint_digest=digest,
+            evaluation_time="2026-12-05T12:01:30Z",
+            max_checkpoint_age_seconds=120,
+        )
+        self.assertEqual(permitted, {})
+
+        history, registry, digest = history_with_alternative(authorized=False)
+        withdrawn = purge.plan_purge(
+            catalog, self.load(STORE), history, registry,
+            expected_catalog_digest=history_verifier.digest_value(catalog),
+            expected_checkpoint_digest=digest,
+            evaluation_time="2026-12-05T12:01:30Z",
+            max_checkpoint_age_seconds=120,
+        )
+        self.assertEqual(withdrawn["itm_1111111111111111"], ["GRANT_REVOKED"])
+        self.assertEqual(withdrawn["itm_2222222222222222"], ["GRANT_REVOKED"])
 
     def test_cli_claims_nonce_and_second_attempt_is_replay(self):
         catalog = self.load(CATALOG)
