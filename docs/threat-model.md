@@ -37,7 +37,7 @@ An inherited statement is treated as binding because a predecessor authored it.
 
 Private material is reused in contexts the person did not authorise.
 
-**Proposed control:** an external authorization gate, item-level policy references, authenticated consent and revocation events, default deny, propagation to derived artefacts and testable deletion or quarantine behavior. JSON Schema alone cannot establish consent.
+**Control:** the synthetic reference gateway uses item-level policy and grant references, authenticated consent and revocation events, external runtime identity, default deny, descendant purge propagation and plaintext-free tombstones. JSON Schema and signatures still cannot establish legal consent; production use requires independent identity, legal and privacy review.
 
 ### Summary collapse
 
@@ -73,7 +73,7 @@ A record contains instructions designed to exfiltrate data, weaken safeguards or
 
 A successor receives valid data but uses it outside the authorized purpose, reclassifies it or leaks it.
 
-**Proposed control:** verify destination and purpose before disclosure; minimise released content; use external enforcement rather than model self-report; suspend on policy violation. Signing proves integrity or attribution, not safety or truth.
+**Control:** verify destination and purpose before disclosure, minimise released content, reject request replay and use external enforcement rather than model self-report. Signing proves integrity or attribution, not safety or truth.
 
 ### Coercive continuity
 
@@ -85,7 +85,7 @@ An agent uses exclusivity, guilt, surveillance or threatened loss to prevent a p
 
 One uploader exposes other people, children or shared records without appropriate authority.
 
-**Proposed control:** per-subject authorization, protective defaults for age or authority uncertainty, redaction or withholding, and application-specific legal review. Never infer a child's consent or create a covert profile.
+**Control:** require grant coverage for every represented subject; require catalogue-authorised self, guardian, deputy or executor roles; deny uncertain capacity; require protective-review policies; and retain application-specific legal review. Never infer a child's consent or create a covert profile.
 
 ### Deletion theatre
 

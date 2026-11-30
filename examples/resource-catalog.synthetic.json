@@ -1,0 +1,41 @@
+{
+  "format_version": "0.1",
+  "data_policy": { "mode": "synthetic_only" },
+  "catalog_id": "cat_8888888888888888",
+  "subjects": [
+    {
+      "subject_ref": "sub_cccccccccccccccc",
+      "protection_status": "adult",
+      "authorities": [
+        { "principal_ref": "prn_aaaaaaaaaaaaaaaa", "role": "self" }
+      ],
+      "required_policy_refs": ["pol_synthetic_only_v0_1"]
+    }
+  ],
+  "items": [
+    {
+      "item_ref": "itm_1111111111111111",
+      "kind": "source",
+      "content_digest": "sha256:ce80f68d44fc2e9557386b5db24333d4286e3906910d4656e556421ec67d6c8b",
+      "media_type": "text/plain",
+      "subject_refs": ["sub_cccccccccccccccc"],
+      "grant_event_refs": ["evt_1111111111111111"],
+      "policy_refs": ["pol_synthetic_only_v0_1"],
+      "parent_item_refs": [],
+      "import_trust": "untrusted",
+      "instruction_boundary": "data_only"
+    },
+    {
+      "item_ref": "itm_2222222222222222",
+      "kind": "summary",
+      "content_digest": "sha256:a35c594074d408b61c0878103eb5be233e6b5c54557b04f4d2dc00d1235099b7",
+      "media_type": "text/plain",
+      "subject_refs": ["sub_cccccccccccccccc"],
+      "grant_event_refs": ["evt_1111111111111111"],
+      "policy_refs": ["pol_synthetic_only_v0_1"],
+      "parent_item_refs": ["itm_1111111111111111"],
+      "import_trust": "untrusted",
+      "instruction_boundary": "data_only"
+    }
+  ]
+}

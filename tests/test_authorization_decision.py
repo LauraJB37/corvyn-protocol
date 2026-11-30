@@ -154,6 +154,13 @@ class AuthorizationDecisionTests(unittest.TestCase):
         self.assertEqual(result["resource_results"][1]["decision"], "deny")
         self.assertIn("INVALID_GRANT_REFERENCE", result["reason_codes"])
 
+    def test_independent_grants_must_cover_every_subject(self):
+        request = self.load(REQUEST)
+        request["resources"][0]["subject_refs"].append("sub_7777777777777777")
+        incomplete = self.decide(request=request)
+        self.assertEqual(incomplete["decision"], "deny")
+        self.assertIn("SUBJECT_AUTHORITY_INCOMPLETE", incomplete["reason_codes"])
+
     def test_invalid_request_fails_closed(self):
         request = self.load(REQUEST)
         request["data_policy"]["mode"] = "real_data"

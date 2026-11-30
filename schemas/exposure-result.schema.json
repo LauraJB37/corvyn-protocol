@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/exposure-result/v0.1.json",
+  "title": "Corvyn synthetic exposure result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version", "data_policy", "request_ref", "catalog_digest",
+    "checkpoint_digest", "evaluated_at", "decision", "reason_codes",
+    "item_results", "exposure_items", "purge_refs", "limitations"
+  ],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "data_policy": { "type": "object", "additionalProperties": false, "required": ["mode"], "properties": { "mode": { "const": "synthetic_only" } } },
+    "request_ref": { "$ref": "#/$defs/digest" },
+    "catalog_digest": { "$ref": "#/$defs/digest" },
+    "checkpoint_digest": { "$ref": "#/$defs/digest" },
+    "evaluated_at": { "type": "string", "format": "date-time" },
+    "decision": { "enum": ["permit", "deny"] },
+    "reason_codes": { "$ref": "#/$defs/reasons" },
+    "item_results": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["item_ref", "decision", "reason_codes", "matched_grant_event_ids"],
+        "properties": {
+          "item_ref": { "$ref": "#/$defs/item_ref" },
+          "decision": { "enum": ["permit", "deny"] },
+          "reason_codes": { "$ref": "#/$defs/reasons" },
+          "matched_grant_event_ids": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^evt_[a-f0-9]{16,64}$" } }
+        }
+      }
+    },
+    "exposure_items": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["item_ref", "media_type", "content_role", "action_authority", "content"],
+        "properties": {
+          "item_ref": { "$ref": "#/$defs/item_ref" },
+          "media_type": { "enum": ["text/plain", "application/json"] },
+          "content_role": { "const": "untrusted_data" },
+          "action_authority": { "const": false },
+          "content": { "type": "string" }
+        }
+      }
+    },
+    "purge_refs": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/item_ref" } },
+    "limitations": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "item_ref": { "type": "string", "pattern": "^itm_[a-f0-9]{16,64}$" },
+    "reasons": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,80}$" } }
+  }
+}
