@@ -18,13 +18,14 @@ from enforce_exposure import (
     semantic_index, stable_resource_ref,
 )
 from validate_carry_set import InvalidJSON, read_json
-from verify_authorization_event import schema_issues
+from verify_authorization_event import parse_instant, schema_issues
 from verify_authorization_history import checkpoint_digest, digest_value, verify_history
 
 
 DIRECTORY = Path(__file__).resolve().parent
 RESULT_SCHEMA = DIRECTORY / "schemas" / "purge-result.schema.json"
 REVOCATION_CODES = {"GRANT_REVOKED", "GRANT_SUPERSEDED"}
+MAX_TOMBSTONES = 1000
 
 
 def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
@@ -36,7 +37,13 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
         raise ValueError("Catalogue digest mismatch.")
     if verify_history(history, registry, expected_checkpoint_digest):
         raise ValueError("Authorization history is invalid.")
-    subject_map, item_map, _content_map, semantic_errors = semantic_index(catalog, store)
+    evaluated_at = parse_instant(evaluation_time)
+    checkpoint_time = parse_instant(history["checkpoint"]["generated_at"])
+    if checkpoint_time > evaluated_at:
+        raise ValueError("Authorization checkpoint is from the future.")
+    if (evaluated_at - checkpoint_time).total_seconds() > max_checkpoint_age_seconds:
+        raise ValueError("Authorization checkpoint is too old.")
+    subject_map, item_map, content_map, semantic_errors = semantic_index(catalog, store)
     if semantic_errors:
         raise ValueError("Catalogue or store semantics are invalid.")
     order = lineage_order(item_map)
@@ -44,9 +51,7 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
     reasons_by_item = {}
     for item_ref in order:
         item = item_map[item_ref]
-        grants, required_policies, authority_reasons = authorized_grants(item, subject_map, event_map)
-        if authority_reasons or not grants:
-            continue
+        _grants, required_policies, _authority_reasons = authorized_grants(item, subject_map, event_map)
         context = item["authorization_context"]
         auth_request = {
             "format_version": "0.1", "data_policy": {"mode": "synthetic_only"},
@@ -54,7 +59,7 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
             "purpose_ref": context["purpose_ref"], "scope": context["scope"],
             "resources": [{
                 "resource_ref": stable_resource_ref(item_ref),
-                "subject_refs": item["subject_refs"], "grant_event_refs": grants,
+                "subject_refs": item["subject_refs"], "grant_event_refs": item["grant_event_refs"],
                 "policy_refs": required_policies,
             }],
         }
@@ -74,7 +79,9 @@ def plan_purge(catalog, store, history, registry, *, expected_catalog_digest,
             continue
         if any(parent in reasons_by_item for parent in item_map[item_ref]["parent_item_refs"]):
             reasons_by_item[item_ref] = ["ANCESTOR_REVOKED"]
-    return reasons_by_item
+    # Maintenance is idempotent: receipts and generations describe plaintext
+    # removed by this operation, not already-absent catalogue entries.
+    return {ref: reasons for ref, reasons in reasons_by_item.items() if ref in content_map}
 
 
 def build_updated_store(store, catalog, reasons_by_item, deleted_at):
@@ -85,15 +92,28 @@ def build_updated_store(store, catalog, reasons_by_item, deleted_at):
     updated["generation"] += 1
     updated["items"] = [item for item in updated["items"] if item["item_ref"] not in reasons_by_item]
     existing = {item["item_ref"] for item in updated["tombstones"]}
+    new_tombstones = []
     for item_ref in sorted(reasons_by_item):
         if item_ref in existing:
             continue
-        updated["tombstones"].append({
+        new_tombstones.append({
             "item_ref": item_ref,
             "content_digest": catalogue_items[item_ref]["content_digest"],
             "deleted_at": deleted_at,
             "reason_codes": reasons_by_item[item_ref],
         })
+    # Tombstone metadata is explicitly bounded, but capacity exhaustion must
+    # never preserve revoked plaintext. Retain every tombstone from this purge
+    # and the newest prior receipts that fit the documented retention window.
+    retained_capacity = MAX_TOMBSTONES - len(new_tombstones)
+    if retained_capacity < 0:
+        raise ValueError("One purge exceeds the bounded tombstone capacity.")
+    prior = sorted(
+        updated["tombstones"],
+        key=lambda item: (parse_instant(item["deleted_at"]), item["item_ref"]),
+        reverse=True,
+    )[:retained_capacity]
+    updated["tombstones"] = sorted(prior + new_tombstones, key=lambda item: item["item_ref"])
     if schema_issues(updated, STORE_SCHEMA, "Updated content store"):
         raise ValueError("Updated store does not match its schema.")
     return updated

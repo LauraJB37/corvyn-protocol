@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import rfc8785
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -232,6 +233,34 @@ class ExposureGatewayTests(unittest.TestCase):
         self.assertEqual(result["decision"], "permit")
         self.assertEqual(result["exposure_items"], [])
 
+    def test_release_uses_one_detached_validated_snapshot(self):
+        history, digest = self.grant_only_history()
+        request = self.load(REQUEST)
+        catalog = self.load(CATALOG)
+        store = self.load(STORE)
+        original_content = store["items"][0]["content"]
+
+        def mutate_after_decision(_directory, _nonce, _request_ref):
+            request["item_refs"] = ["itm_7777777777777777"]
+            catalog["items"][0]["media_type"] = "application/json"
+            store["items"][0]["content"] = "mutated after validation"
+            return True
+
+        with patch.object(gateway, "claim_nonce", side_effect=mutate_after_decision):
+            result = gateway.release_exposure(
+                request, catalog, store, history, self.load(REGISTRY), replay_store=Path("unused"),
+                expected_catalog_digest=history_verifier.digest_value(catalog),
+                expected_checkpoint_digest=digest,
+                evaluation_time="2026-11-30T20:31:30Z",
+                authenticated_principal_ref=PRINCIPAL,
+                authenticated_service_ref=SERVICE,
+                max_checkpoint_age_seconds=120,
+            )
+        self.assertEqual(result["decision"], "permit")
+        self.assertEqual(result["exposure_items"][0]["item_ref"], "itm_1111111111111111")
+        self.assertEqual(result["exposure_items"][0]["media_type"], "text/plain")
+        self.assertEqual(result["exposure_items"][0]["content"], original_content)
+
     def test_item_authorization_context_must_match_request(self):
         request = self.load(REQUEST)
         request["purpose_ref"] = "pur_other_testing"
@@ -288,11 +317,68 @@ class ExposureGatewayTests(unittest.TestCase):
                 max_checkpoint_age_seconds=120,
             )
             updated = json.loads(store_path.read_text(encoding="utf-8"))
+            repeated = purge.purge_store_in_place(
+                store_path, catalog, history, self.load(REGISTRY),
+                expected_catalog_digest=history_verifier.digest_value(catalog),
+                expected_checkpoint_digest=checkpoint_digest,
+                evaluation_time="2026-12-05T12:01:30Z",
+                max_checkpoint_age_seconds=120,
+            )
+            repeated_store = json.loads(store_path.read_text(encoding="utf-8"))
         self.assertEqual(result["generation_before"], 1)
         self.assertEqual(result["generation_after"], 2)
         self.assertEqual([item["item_ref"] for item in updated["items"]], ["itm_7777777777777777"])
         self.assertEqual(len(updated["tombstones"]), 2)
         self.assertNotIn("Synthetic", json.dumps(updated["tombstones"]))
+        self.assertEqual(repeated["purged_items"], [])
+        self.assertEqual(repeated["generation_before"], 2)
+        self.assertEqual(repeated["generation_after"], 2)
+        self.assertEqual(repeated_store, updated)
+
+    def test_tombstone_capacity_cannot_block_plaintext_purge(self):
+        store = self.load(STORE)
+        store["tombstones"] = [{
+            "item_ref": f"itm_{index:016x}",
+            "content_digest": "sha256:" + "0" * 64,
+            "deleted_at": "2026-01-01T00:00:00Z",
+            "reason_codes": ["GRANT_REVOKED"],
+        } for index in range(1000)]
+        updated = purge.build_updated_store(
+            store, self.load(CATALOG), {
+                "itm_1111111111111111": ["GRANT_REVOKED"],
+                "itm_2222222222222222": ["ANCESTOR_REVOKED"],
+            }, "2026-12-05T12:01:30Z",
+        )
+        self.assertEqual(updated["items"], [])
+        self.assertEqual(len(updated["tombstones"]), 1000)
+        refs = {item["item_ref"] for item in updated["tombstones"]}
+        self.assertIn("itm_1111111111111111", refs)
+        self.assertIn("itm_2222222222222222", refs)
+
+    def test_purge_honors_revocation_after_expiry_or_authority_change_and_rejects_stale_history(self):
+        history = self.load(HISTORY)
+        catalog = self.load(CATALOG)
+        catalog["subjects"][0]["authorities"] = [{
+            "principal_ref": "prn_7777777777777777", "role": "self",
+        }]
+        reasons = purge.plan_purge(
+            catalog, self.load(STORE), history, self.load(REGISTRY),
+            expected_catalog_digest=history_verifier.digest_value(catalog),
+            expected_checkpoint_digest=CHECKPOINT_DIGEST,
+            evaluation_time="2027-01-01T00:00:00Z",
+            max_checkpoint_age_seconds=10_000_000,
+        )
+        self.assertEqual(reasons["itm_1111111111111111"], ["GRANT_REVOKED"])
+        self.assertEqual(reasons["itm_2222222222222222"], ["GRANT_REVOKED"])
+
+        with self.assertRaises(ValueError):
+            purge.plan_purge(
+                catalog, self.load(STORE), history, self.load(REGISTRY),
+                expected_catalog_digest=history_verifier.digest_value(catalog),
+                expected_checkpoint_digest=CHECKPOINT_DIGEST,
+                evaluation_time="2026-12-05T12:10:00Z",
+                max_checkpoint_age_seconds=120,
+            )
 
     def test_cli_claims_nonce_and_second_attempt_is_replay(self):
         catalog = self.load(CATALOG)

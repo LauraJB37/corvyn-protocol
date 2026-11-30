@@ -14,6 +14,8 @@ The remaining tombstone contains only an opaque item reference, the former conte
 
 The active store rejects any item that shares an identity with a tombstone. Restoring material requires a new explicit ingestion and authorization decision rather than silently reactivating the old item.
 
+The reference store retains at most 1,000 tombstones. Capacity exhaustion never blocks removal of revoked plaintext: every receipt created by the current purge is retained and the oldest prior receipts are evicted when necessary. Production retention, external audit export and access controls must be defined before deployment.
+
 ## What cannot be guaranteed here
 
 - copies already delivered to an external recipient;

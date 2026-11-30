@@ -320,8 +320,15 @@ def release_exposure(request, catalog, store, history, registry, *, replay_store
                      authenticated_principal_ref, authenticated_service_ref,
                      max_checkpoint_age_seconds):
     """The only release entry point: decide, durably claim, then attach plaintext."""
+    # Detach the complete decision snapshot from caller-owned mutable objects.
+    # The same frozen values are used for validation, nonce claiming and release.
+    frozen_request = json.loads(json.dumps(request, ensure_ascii=False))
+    frozen_catalog = json.loads(json.dumps(catalog, ensure_ascii=False))
+    frozen_store = json.loads(json.dumps(store, ensure_ascii=False))
+    frozen_history = json.loads(json.dumps(history, ensure_ascii=False))
+    frozen_registry = json.loads(json.dumps(registry, ensure_ascii=False))
     result = evaluate_exposure(
-        request, catalog, store, history, registry,
+        frozen_request, frozen_catalog, frozen_store, frozen_history, frozen_registry,
         expected_catalog_digest=expected_catalog_digest,
         expected_checkpoint_digest=expected_checkpoint_digest,
         evaluation_time=evaluation_time,
@@ -331,9 +338,9 @@ def release_exposure(request, catalog, store, history, registry, *, replay_store
     )
     if result["decision"] != "permit":
         return result
-    if not claim_nonce(Path(replay_store), request["nonce"], result["request_ref"]):
+    if not claim_nonce(Path(replay_store), frozen_request["nonce"], result["request_ref"]):
         return evaluate_exposure(
-            request, catalog, store, history, registry,
+            frozen_request, frozen_catalog, frozen_store, frozen_history, frozen_registry,
             expected_catalog_digest=expected_catalog_digest,
             expected_checkpoint_digest=expected_checkpoint_digest,
             evaluation_time=evaluation_time,
@@ -342,13 +349,13 @@ def release_exposure(request, catalog, store, history, registry, *, replay_store
             max_checkpoint_age_seconds=max_checkpoint_age_seconds,
             replayed=True,
         )
-    content_map = {item["item_ref"]: item["content"] for item in store["items"]}
-    item_map = {item["item_ref"]: item for item in catalog["items"]}
+    content_map = {item["item_ref"]: item["content"] for item in frozen_store["items"]}
+    item_map = {item["item_ref"]: item for item in frozen_catalog["items"]}
     result["exposure_items"] = [{
         "item_ref": ref, "media_type": item_map[ref]["media_type"],
         "content_role": "untrusted_data", "action_authority": False,
         "content": content_map[ref],
-    } for ref in request["item_refs"]]
+    } for ref in frozen_request["item_refs"]]
     validate_result(result)
     return result
 

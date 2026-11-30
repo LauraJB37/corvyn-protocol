@@ -120,17 +120,17 @@ def decide(request, history, registry, *, expected_checkpoint_digest, evaluation
             if not event_matches_resource(grant, request, resource):
                 codes.add("GRANT_MISMATCH")
                 continue
-            if parse_instant(grant["not_before"]) > evaluated_at:
-                codes.add("GRANT_NOT_YET_EFFECTIVE")
-                continue
-            if grant["expires_at"] is not None and evaluated_at >= parse_instant(grant["expires_at"]):
-                codes.add("GRANT_EXPIRED")
-                continue
             if grant_ref in revoked:
                 codes.add("GRANT_REVOKED")
                 continue
             if grant_ref in superseded:
                 codes.add("GRANT_SUPERSEDED")
+                continue
+            if parse_instant(grant["not_before"]) > evaluated_at:
+                codes.add("GRANT_NOT_YET_EFFECTIVE")
+                continue
+            if grant["expires_at"] is not None and evaluated_at >= parse_instant(grant["expires_at"]):
+                codes.add("GRANT_EXPIRED")
                 continue
             matches.append(grant_ref)
             covered_subjects.update(grant["subject_refs"])
