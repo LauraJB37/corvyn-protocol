@@ -1,0 +1,30 @@
+{
+  "format_version": "0.1",
+  "data_policy": { "mode": "synthetic_only" },
+  "event_id": "evt_2222222222222222",
+  "event_type": "revoke",
+  "sequence": 2,
+  "issued_at": "2026-12-05T12:00:00Z",
+  "issuer": {
+    "principal_ref": "prn_aaaaaaaaaaaaaaaa",
+    "key_id": "key_bbbbbbbbbbbbbbbb"
+  },
+  "subject_refs": ["sub_cccccccccccccccc"],
+  "destination": {
+    "principal_ref": "prn_dddddddddddddddd",
+    "service_ref": "svc_eeeeeeeeeeeeeeee"
+  },
+  "purpose_ref": "pur_continuity_testing",
+  "scopes": ["retrieve", "evaluate"],
+  "not_before": "2026-12-05T12:00:00Z",
+  "expires_at": null,
+  "supersedes_event_id": "evt_1111111111111111",
+  "revokes_event_ids": ["evt_1111111111111111"],
+  "policy_refs": ["pol_synthetic_only_v0_1"],
+  "nonce": "c3ludGhldGljLXJldm9rZS1ub25jZQ",
+  "signature": {
+    "algorithm": "Ed25519",
+    "key_id": "key_bbbbbbbbbbbbbbbb",
+    "value": "XnRweemirBjBGva1dUCKgfL1OzbitA9GZuhbLcxUrKaiPbDlrOta9fRlWxI_vNTOMsLQLNZoGGXOrzs-AaVYCg"
+  }
+}

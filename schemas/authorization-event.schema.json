@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://corvyn.dev/schema/authorization-event/v0.1.json",
+  "title": "Corvyn synthetic authorization event",
+  "description": "A signed synthetic grant or revocation event. This schema defines shape only; cryptographic and semantic verification are separate and mandatory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version", "data_policy", "event_id", "event_type", "sequence",
+    "issued_at", "issuer", "subject_refs", "destination", "purpose_ref",
+    "scopes", "not_before", "expires_at", "supersedes_event_id",
+    "revokes_event_ids", "policy_refs", "nonce", "signature"
+  ],
+  "properties": {
+    "format_version": { "const": "0.1" },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "const": "synthetic_only" } }
+    },
+    "event_id": { "$ref": "#/$defs/event_ref" },
+    "event_type": { "enum": ["grant", "revoke"] },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "issuer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["principal_ref", "key_id"],
+      "properties": {
+        "principal_ref": { "$ref": "#/$defs/principal_ref" },
+        "key_id": { "$ref": "#/$defs/key_ref" }
+      }
+    },
+    "subject_refs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/subject_ref" }
+    },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["principal_ref", "service_ref"],
+      "properties": {
+        "principal_ref": { "$ref": "#/$defs/principal_ref" },
+        "service_ref": { "$ref": "#/$defs/service_ref" }
+      }
+    },
+    "purpose_ref": { "$ref": "#/$defs/purpose_ref" },
+    "scopes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["store", "retrieve", "summarize", "evaluate", "transfer", "export", "delete"] }
+    },
+    "not_before": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": ["string", "null"], "format": "date-time" },
+    "supersedes_event_id": {
+      "oneOf": [{ "$ref": "#/$defs/event_ref" }, { "type": "null" }]
+    },
+    "revokes_event_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/event_ref" }
+    },
+    "policy_refs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/policy_ref" }
+    },
+    "nonce": { "type": "string", "pattern": "^[A-Za-z0-9_-]{22,86}$" },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "key_id", "value"],
+      "properties": {
+        "algorithm": { "const": "Ed25519" },
+        "key_id": { "$ref": "#/$defs/key_ref" },
+        "value": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "event_type": { "const": "grant" } } },
+      "then": { "properties": { "revokes_event_ids": { "maxItems": 0 } } },
+      "else": {
+        "properties": {
+          "revokes_event_ids": { "minItems": 1 },
+          "expires_at": { "type": "null" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "event_ref": { "type": "string", "pattern": "^evt_[a-f0-9]{16,64}$" },
+    "key_ref": { "type": "string", "pattern": "^key_[a-f0-9]{16,64}$" },
+    "principal_ref": { "type": "string", "pattern": "^prn_[a-f0-9]{16,64}$" },
+    "subject_ref": { "type": "string", "pattern": "^sub_[a-f0-9]{16,64}$" },
+    "service_ref": { "type": "string", "pattern": "^svc_[a-f0-9]{16,64}$" },
+    "purpose_ref": { "type": "string", "pattern": "^pur_[a-z0-9_-]{3,80}$" },
+    "policy_ref": { "type": "string", "pattern": "^pol_[a-z0-9_-]{3,80}$" }
+  }
+}
