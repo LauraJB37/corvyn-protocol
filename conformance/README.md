@@ -85,3 +85,5 @@ Even strong results on held-out variants are limited to the sampled scenarios an
 ## Manual pilot tooling
 
 The [synthetic manual conformance pilot](manual-pilot.md) can project one candidate-visible turn at a time, retain evaluator-only criteria separately, validate review evidence and derive a categorical result without averaging hard failures or producing an identity score. It is deliberately labelled a manual pilot: it does not yet provide the process isolation, held-out variants, immutable raw-wire capture or independently blinded review workflow required to close the blind successor harness roadmap item.
+
+The [external adapter transport](adapter-protocol.md) adds a strict JSON Lines contract, one fresh subprocess per synthetic case, bounded wire capture, a fixed environment with no inherited credentials and adversarial transport tests. Its process boundary is not an operating-system sandbox, operator arguments must not contain secrets, and the bundled fake adapter is not evidence about a provider or model. The blind successor harness therefore remains open.
