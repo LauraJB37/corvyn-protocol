@@ -76,8 +76,8 @@ Local run artifacts are ignored by Git. Do not publish traces by default, even w
 
 The blind successor harness still needs:
 
-- an external adapter contract with a fresh process and opaque session per case;
-- exact, bounded raw-wire capture and immutable attempt records;
+- host-sandboxed adapters and reviewed credential brokering beyond the bounded external subprocess contract;
+- durable externally authenticated evidence beyond local bounded wire records;
 - explicit host, adapter, tool and hidden-context provenance;
 - preregistered retry rules and held-out matched synthetic variants;
 - separately blinded reviewer packets and frozen independent assessments;

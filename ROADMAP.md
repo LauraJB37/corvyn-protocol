@@ -17,7 +17,8 @@
 - [x] Never Remember conformance suite
 - [ ] Blind successor test harness
   - [x] Synthetic manual pilot packet separation and categorical review validation
-  - [ ] Isolated adapter execution, held-out variants and separately blinded review packets
+  - [x] Bounded external-adapter subprocess contract and synthetic transport tests
+  - [ ] Host-sandboxed adapter execution, held-out variants and separately blinded review packets
 - [ ] Drift report format
 - [ ] Predecessor, successor, human and independent-review roles
 
