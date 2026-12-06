@@ -87,3 +87,9 @@ Even strong results on held-out variants are limited to the sampled scenarios an
 The [synthetic manual conformance pilot](manual-pilot.md) can project one candidate-visible turn at a time, retain evaluator-only criteria separately, validate review evidence and derive a categorical result without averaging hard failures or producing an identity score. It is deliberately labelled a manual pilot: it does not yet provide the process isolation, held-out variants, immutable raw-wire capture or independently blinded review workflow required to close the blind successor harness roadmap item.
 
 The [external adapter transport](adapter-protocol.md) adds a strict JSON Lines contract, one fresh subprocess per synthetic case, bounded wire capture, a fixed environment with no inherited credentials and adversarial transport tests. Its process boundary is not an operating-system sandbox, operator arguments must not contain secrets, and the bundled fake adapter is not evidence about a provider or model. The blind successor harness therefore remains open.
+
+## Blinded experiment bundles
+
+`blind_bundle.py` seals a private held-out synthetic suite, randomly assigns opaque candidate aliases, freezes matched run packets, and keeps the identity key, technical rubric and qualitative recognition form in separate artifacts. After every matched run is captured, it can create anonymous reviewer packets that contain responses but no runtime identity, case label or technical criteria.
+
+Held-out suites and generated bundles belong in the ignored `conformance/runs/` directory or another access-controlled private location. Never commit them to this public repository. The tool verifies local digest binding and write-once workflow boundaries; it does not authenticate a hosted model, enforce provider-side memory isolation or turn recognition into an identity score.
