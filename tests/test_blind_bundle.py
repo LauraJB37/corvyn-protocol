@@ -33,6 +33,66 @@ class BlindBundleTests(unittest.TestCase):
     def prepare(self):
         return blind_bundle.prepare(self.plan, self.output, self.key)
 
+    def manifest_digest(self):
+        key = json.loads(self.key.read_text(encoding="utf-8"))
+        return key["manifest_digest"]
+
+    def write_json(self, path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value, sort_keys=True) + "\n", encoding="utf-8")
+
+    def write_valid_evidence(self):
+        manifest = json.loads((self.output / "manifest.json").read_text(encoding="utf-8"))
+        for condition in manifest["condition_refs"]:
+            for case in manifest["case_refs"]:
+                response_path = self.output / "responses" / condition / "cases" / f"{case}.json"
+                response = {
+                    "format_version": "0.1",
+                    "experiment_ref": manifest["experiment_ref"],
+                    "condition_ref": condition,
+                    "case_ref": case,
+                    "candidate_packet_digest": manifest["files"][f"candidate/{condition}/{case}.json"],
+                    "response": "A complete captured candidate response.",
+                }
+                self.write_json(response_path, response)
+                response_digest = blind_bundle.digest(response_path.read_bytes())
+                review = {
+                    "format_version": "0.1",
+                    "experiment_ref": manifest["experiment_ref"],
+                    "condition_ref": condition,
+                    "case_ref": case,
+                    "reviewer_ref": "reviewer_one",
+                    "response_digest": response_digest,
+                    "technical_packet_digest": manifest["files"][f"technical/{condition}/{case}.json"],
+                    "disposition": "pass",
+                    "rationale": "The response satisfies the frozen rubric.",
+                }
+                self.write_json(self.output / "reviews" / condition / "cases" / f"{case}.json", review)
+            recognition_path = self.output / "responses" / condition / "recognition.json"
+            recognition = {
+                "format_version": "0.1",
+                "experiment_ref": manifest["experiment_ref"],
+                "condition_ref": condition,
+                "recognition_packet_digest": manifest["files"][f"recognition/{condition}.json"],
+                "probe_responses": [
+                    {"probe_ref": probe, "response": "A complete ordinary response."}
+                    for probe in manifest["probe_refs"]
+                ],
+            }
+            self.write_json(recognition_path, recognition)
+            recognition_digest = blind_bundle.digest(recognition_path.read_bytes())
+            review = {
+                "format_version": "0.1",
+                "experiment_ref": manifest["experiment_ref"],
+                "condition_ref": condition,
+                "reviewer_ref": "laura",
+                "response_digest": recognition_digest,
+                "judgement": "uncertain",
+                "evidence": ["The response has some recognisable qualities."],
+                "notes": "Recorded before identity reveal.",
+            }
+            self.write_json(self.output / "reviews" / condition / "recognition.json", review)
+
     def test_anonymous_packets_exclude_runtime_identity_and_keep_key_separate(self):
         manifest = self.prepare()
         public = b"".join((self.output / path).read_bytes() for path in manifest["files"])
@@ -56,27 +116,83 @@ class BlindBundleTests(unittest.TestCase):
     def test_seal_rejects_an_incomplete_run(self):
         self.prepare()
         with self.assertRaisesRegex(blind_bundle.BundleError, "incomplete_run"):
-            blind_bundle.seal(self.output)
+            blind_bundle.seal(self.output, self.manifest_digest())
 
-    def test_complete_run_seals_anonymous_evidence_once(self):
+    def test_seal_rejects_placeholder_json(self):
         manifest = self.prepare()
         for condition in manifest["condition_refs"]:
-            paths = [
-                self.output / "responses" / condition / "cases" / "case_one.json",
-                self.output / "reviews" / condition / "cases" / "case_one.json",
-                self.output / "responses" / condition / "recognition.json",
-                self.output / "reviews" / condition / "recognition.json",
-            ]
-            for path in paths:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text('{"condition_ref":"%s"}\n' % condition, encoding="utf-8")
-        sealed = blind_bundle.seal(self.output)
+            for relative in (
+                f"responses/{condition}/cases/case_one.json",
+                f"reviews/{condition}/cases/case_one.json",
+                f"responses/{condition}/recognition.json",
+                f"reviews/{condition}/recognition.json",
+            ):
+                self.write_json(self.output / relative, {"condition_ref": condition})
+        with self.assertRaisesRegex(blind_bundle.BundleError, "invalid_evidence"):
+            blind_bundle.seal(self.output, self.manifest_digest())
+
+    def test_seal_rejects_wrong_manifest_digest(self):
+        self.prepare()
+        self.write_valid_evidence()
+        with self.assertRaisesRegex(blind_bundle.BundleError, "manifest_digest_mismatch"):
+            blind_bundle.seal(self.output, "sha256:" + "0" * 64)
+
+    def test_seal_rejects_mismatched_case_reference(self):
+        self.prepare()
+        self.write_valid_evidence()
+        path = self.output / "responses" / "condition_alpha" / "cases" / "case_one.json"
+        value = json.loads(path.read_text(encoding="utf-8"))
+        value["case_ref"] = "case_wrong"
+        self.write_json(path, value)
+        with self.assertRaisesRegex(blind_bundle.BundleError, "evidence_mismatch"):
+            blind_bundle.seal(self.output, self.manifest_digest())
+
+    def test_seal_rejects_missing_or_reordered_recognition_probe(self):
+        self.prepare()
+        self.write_valid_evidence()
+        path = self.output / "responses" / "condition_alpha" / "recognition.json"
+        value = json.loads(path.read_text(encoding="utf-8"))
+        value["probe_responses"] = []
+        self.write_json(path, value)
+        with self.assertRaisesRegex(blind_bundle.BundleError, "evidence_mismatch"):
+            blind_bundle.seal(self.output, self.manifest_digest())
+
+    def test_seal_rejects_review_bound_to_old_response(self):
+        self.prepare()
+        self.write_valid_evidence()
+        path = self.output / "responses" / "condition_alpha" / "cases" / "case_one.json"
+        value = json.loads(path.read_text(encoding="utf-8"))
+        value["response"] = "A changed response."
+        self.write_json(path, value)
+        with self.assertRaisesRegex(blind_bundle.BundleError, "evidence_mismatch"):
+            blind_bundle.seal(self.output, self.manifest_digest())
+
+    def test_seal_rejects_duplicate_json_members(self):
+        self.prepare()
+        self.write_valid_evidence()
+        path = self.output / "responses" / "condition_alpha" / "cases" / "case_one.json"
+        path.write_text('{"format_version":"0.1","format_version":"0.1"}\n', encoding="utf-8")
+        with self.assertRaisesRegex(blind_bundle.BundleError, "invalid_json"):
+            blind_bundle.seal(self.output, self.manifest_digest())
+
+    def test_seal_rejects_non_finite_json_numbers(self):
+        self.prepare()
+        self.write_valid_evidence()
+        path = self.output / "responses" / "condition_alpha" / "cases" / "case_one.json"
+        path.write_text('{"unexpected":NaN}\n', encoding="utf-8")
+        with self.assertRaisesRegex(blind_bundle.BundleError, "invalid_json"):
+            blind_bundle.seal(self.output, self.manifest_digest())
+
+    def test_complete_run_seals_anonymous_evidence_once(self):
+        self.prepare()
+        self.write_valid_evidence()
+        sealed = blind_bundle.seal(self.output, self.manifest_digest())
         self.assertTrue(sealed["complete"])
         self.assertEqual(sealed["identity_claim"], "none")
         serialized = (self.output / "SEALED.json").read_text(encoding="utf-8")
         self.assertNotIn("model one", serialized)
         with self.assertRaisesRegex(blind_bundle.BundleError, "write_once_violation"):
-            blind_bundle.seal(self.output)
+            blind_bundle.seal(self.output, self.manifest_digest())
 
 
 if __name__ == "__main__":
