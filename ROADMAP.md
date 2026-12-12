@@ -18,7 +18,9 @@
 - [ ] Blind successor test harness
   - [x] Synthetic manual pilot packet separation and categorical review validation
   - [x] Bounded external-adapter subprocess contract and synthetic transport tests
-  - [ ] Host-sandboxed adapter execution, held-out variants and separately blinded review packets
+  - [x] Sealed local held-out bundle controls and evidence validation
+  - [x] Distinct condition-specific treatment packets, opaque aliases and digest-bound preregistration
+  - [ ] Role-isolated reviewer packet projection, adapter-evidence binding and host-sandboxed execution
 - [ ] Drift report format
 - [ ] Predecessor, successor, human and independent-review roles
 
