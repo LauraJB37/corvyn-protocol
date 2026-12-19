@@ -19,7 +19,7 @@
   - [x] Synthetic manual pilot packet separation and categorical review validation
   - [x] Bounded external-adapter subprocess contract and synthetic transport tests
   - [ ] Host-sandboxed adapter execution, held-out variants and separately blinded review packets
-- [ ] Drift report format
+- [x] Strict synthetic drift report schema, semantic validator and dissent-preserving example
 - [ ] Predecessor, successor, human and independent-review roles
 
 ## v0.3: Reference implementation
