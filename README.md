@@ -55,6 +55,7 @@ See [validator details and sample reports](docs/validation.md). A validation pas
 - [Continuity ledger](docs/ledger.md): synthetic append-only events, scoped assessments and hash chaining.
 - [Conformance suite](conformance/README.md): ten synthetic behavioural cases with candidate inputs separated from evaluator-only criteria.
 - [Carry-set validator](docs/validation.md): local structural and semantic checks.
+- [Drift report](docs/drift-report.md): synthetic evidence comparison with categorical outcomes, preserved reviewer dissent and no identity score.
 
 ## First milestone
 
