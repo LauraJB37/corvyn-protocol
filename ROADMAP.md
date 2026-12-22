@@ -18,8 +18,14 @@
 - [ ] Blind successor test harness
   - [x] Synthetic manual pilot packet separation and categorical review validation
   - [x] Bounded external-adapter subprocess contract and synthetic transport tests
+  - [x] Digest-bound anonymous packet, manifest and evidence-sealing workflow
+  - [ ] Condition-specific treatment plans and reveal verification ([PR #17](https://github.com/LauraJB37/corvyn-protocol/pull/17))
   - [ ] Host-sandboxed adapter execution, held-out variants and separately blinded review packets
-- [ ] Drift report format
+- [ ] Drift report format ([PR #18](https://github.com/LauraJB37/corvyn-protocol/pull/18))
+- [ ] Contamination and correction-burden conformance cases
+  - [ ] Reject unsupported causal, motivational and affective additions to otherwise faithful summaries
+  - [ ] Measure recurrence within a session, across fresh chats, after explicit correction and after handoff or model transition
+  - [ ] Treat an absent repeat correction as unknown, not evidence that the earlier correction held
 - [ ] Predecessor, successor, human and independent-review roles
 
 ## v0.3: Reference implementation
