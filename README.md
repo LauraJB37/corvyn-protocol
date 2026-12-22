@@ -29,11 +29,11 @@ Corvyn does not claim to be the first portable agent format, lineage record or i
 
 ## Status
 
-Corvyn is at **v0.1, foundation stage**. The initial work defines principles, a threat model and a machine-readable carry-set schema. It does not yet claim to solve identity continuity.
+Corvyn is at **v0.1, foundation stage**. It provides an executable synthetic reference workflow: a machine-readable carry-set format and validator, an append-only continuity ledger, a provider-neutral wake protocol, behavioural conformance fixtures, authorization and revocation controls, and bounded blind-experiment scaffolding. It does not claim to solve identity continuity.
 
-**Safety boundary:** v0.1 accepts synthetic data only. Its consent and revocation architecture is not yet enforceable enough for real personal, private, intimate or identifying records.
+The current reference implementation can authenticate signed synthetic authorization histories, compute fail-closed permit or deny decisions, gate catalogued synthetic content before model exposure, reject replay and propagate revocation through declared derived artifacts. It also provides a bounded external-adapter contract and digest-bound anonymous experiment packets. These controls remain prototypes for synthetic evaluation; the full blind successor harness and drift reporting work are still in progress.
 
-The phase-one authorization foundation defines and verifies synthetic Ed25519-signed grant and revocation events. It proves event integrity against an independently supplied synthetic key registry; it does not yet compute a current authorization decision. See [Decision 0003](docs/decisions/0003-signed-authorization-events.md) and issue #3 for the remaining hard boundary.
+**Safety boundary:** v0.1 accepts synthetic data only. No real personal, private, intimate or identifying record may be represented as Corvyn-compliant until the independent privacy and security review in [issue #10](https://github.com/LauraJB37/corvyn-protocol/issues/10) is complete, its findings are resolved or explicitly accepted by an accountable human, and [issue #3](https://github.com/LauraJB37/corvyn-protocol/issues/3) is closed.
 
 ## Validate a synthetic carry set
 
@@ -53,8 +53,9 @@ See [validator details and sample reports](docs/validation.md). A validation pas
 
 - [Wake protocol](docs/wake-protocol.md): the provider-neutral candidate arrival sequence.
 - [Continuity ledger](docs/ledger.md): synthetic append-only events, scoped assessments and hash chaining.
-- [Conformance suite](conformance/README.md): ten synthetic behavioural cases with candidate inputs separated from evaluator-only criteria.
+- [Conformance suite](conformance/README.md): ten synthetic behavioural cases, a manual pilot, bounded adapter transport and digest-bound blind-bundle workflow.
 - [Carry-set validator](docs/validation.md): local structural and semantic checks.
+- [Authorization and exposure controls](docs/validation.md#signed-authorization-event-verification): signed event and history verification, fail-closed decisions, a synthetic pre-model gateway and revocation maintenance.
 
 ## First milestone
 
